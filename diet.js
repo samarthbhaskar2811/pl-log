@@ -1,5 +1,6 @@
 // Diet tracker: search foods, log amounts, see daily calories and macros against targets.
-// Built-in values are per 100 g (or 100 ml for drinks), rounded from USDA FoodData Central.
+// Built-in values are per 100 g (or 100 ml for drinks), rounded from USDA FoodData Central;
+// Indian dishes are typical-recipe estimates (IFCT / common recipe analyses).
 // Online search uses Open Food Facts for packaged foods. Data stays on this device.
 {
 // [name, kcal, protein, carbs, fat, serving label, serving grams, liquid?]
@@ -81,7 +82,146 @@ const BASE = [
   ["Orange juice", 45, 0.7, 10.4, 0.2, "glass", 250, 1],
   ["Cola", 42, 0, 10.6, 0, "can", 330, 1],
   ["Beer", 43, 0.5, 3.6, 0, "bottle", 330, 1],
-  ["Coconut water", 19, 0.7, 3.7, 0.2, "glass", 250, 1]
+  ["Coconut water", 19, 0.7, 3.7, 0.2, "glass", 250, 1],
+  // More meat, fish and protein
+  ["Chicken thigh, raw, skinless", 121, 19.7, 0, 4.1, "thigh", 100],
+  ["Chicken, roast, with skin", 239, 27.3, 0, 13.6, "portion", 150],
+  ["Mutton / goat, cooked", 143, 27, 0, 3, "portion", 100],
+  ["Lamb leg, roasted", 258, 25.6, 0, 16.5, "portion", 100],
+  ["Pork loin, roasted", 242, 27, 0, 14, "portion", 100],
+  ["Ham, sliced", 145, 21, 1.5, 5.5, "slice", 28],
+  ["Beef mince 95% lean, cooked", 164, 26, 0, 6.4, "portion", 100],
+  ["Sardines, canned in oil, drained", 208, 24.6, 0, 11.5, "can", 92],
+  ["Mackerel, cooked", 262, 24, 0, 17.8, "fillet", 110],
+  ["Tilapia, cooked", 128, 26, 0, 2.7, "fillet", 120],
+  ["Tempeh", 192, 20.3, 7.6, 10.8, "portion", 100],
+  ["Edamame, cooked", 121, 11.9, 8.9, 5.2, "cup", 155],
+  ["Skyr", 63, 11, 4, 0.2, "pot", 150],
+  ["Mozzarella", 300, 22, 2.2, 22.4, "portion", 30],
+  ["Parmesan, grated", 420, 29, 13.9, 28, "tbsp", 5],
+  ["Feta", 264, 14.2, 4.1, 21.3, "portion", 30],
+  ["Cream cheese", 342, 6, 4, 34, "tbsp", 15],
+  ["Processed cheese slice", 330, 18, 6, 26, "slice", 20],
+  ["Milk, toned / semi-skimmed", 50, 3.4, 4.9, 2, "glass", 250, 1],
+  ["Milk, buffalo", 97, 3.8, 5.2, 6.9, "glass", 250, 1],
+  ["Soy milk, unsweetened", 33, 3, 1.5, 1.8, "glass", 250, 1],
+  ["Almond milk, unsweetened", 15, 0.6, 0.3, 1.2, "glass", 250, 1],
+  ["Chocolate milk", 80, 3.2, 12, 2.3, "glass", 250, 1],
+  ["Cream, heavy", 340, 2.8, 2.8, 36, "tbsp", 15],
+  ["Ice cream, vanilla", 207, 3.5, 23.6, 11, "scoop", 66],
+  // Raw staples (weigh before cooking)
+  ["Lentils / dal, dry", 352, 24.6, 63, 1.1, "portion", 50],
+  ["Moong dal, dry", 347, 24, 63, 1.2, "portion", 50],
+  ["Chana dal, dry", 372, 20.8, 59.8, 5.6, "portion", 50],
+  ["Kidney beans / rajma, dry", 333, 23.6, 60, 0.8, "portion", 50],
+  ["Chickpeas / chana, dry", 378, 20.5, 63, 6, "portion", 50],
+  ["Rice, white / basmati, dry", 360, 7.1, 79, 0.7, "portion", 75],
+  ["Atta / whole wheat flour", 340, 13.2, 72, 2.5, "cup", 120],
+  ["Besan / chickpea flour", 387, 22.4, 57.8, 6.7, "tbsp", 10],
+  ["Sattu, roasted gram flour", 369, 22.5, 58, 5.2, "tbsp", 10],
+  ["Makhana / fox nuts", 350, 9.7, 77, 0.1, "handful", 15],
+  // Indian dishes (home recipes vary; treat as estimates)
+  ["Chicken curry", 150, 14, 4, 9, "bowl", 250],
+  ["Butter chicken", 180, 13, 6, 12, "bowl", 250],
+  ["Chicken tikka", 150, 25, 3, 4.5, "piece", 30],
+  ["Tandoori chicken", 160, 24, 3, 6, "leg", 150],
+  ["Chicken biryani", 170, 8, 22, 5.5, "plate", 300],
+  ["Veg biryani / pulao", 150, 3.5, 24, 4.5, "plate", 300],
+  ["Mutton curry", 160, 13, 4, 10, "bowl", 250],
+  ["Fish curry", 120, 12, 4, 6, "bowl", 250],
+  ["Egg curry", 150, 8, 5, 11, "bowl", 250],
+  ["Egg bhurji", 190, 11, 3, 15, "plate", 150],
+  ["Palak paneer", 160, 7, 6, 12, "bowl", 200],
+  ["Paneer butter masala", 220, 8, 8, 17, "bowl", 200],
+  ["Chole / chana masala", 140, 6, 18, 5, "bowl", 200],
+  ["Rajma masala", 120, 6, 16, 4, "bowl", 200],
+  ["Dal tadka", 110, 5.5, 14, 3.5, "bowl", 200],
+  ["Dal makhani", 150, 6, 15, 7.5, "bowl", 200],
+  ["Sambar", 65, 3, 9, 2, "bowl", 200],
+  ["Aloo sabzi", 110, 2, 15, 5, "bowl", 150],
+  ["Mixed veg sabzi", 90, 2.5, 9, 5, "bowl", 150],
+  ["Bhindi fry", 110, 2.5, 10, 7, "bowl", 150],
+  ["Khichdi", 120, 4.5, 20, 2.5, "bowl", 250],
+  ["Jeera rice", 160, 3, 28, 4, "cup", 160],
+  ["Poha", 130, 2.5, 23, 3.5, "plate", 200],
+  ["Upma", 140, 3.5, 21, 4.5, "plate", 200],
+  ["Idli", 145, 4.5, 30, 0.4, "idli", 40],
+  ["Dosa, plain", 165, 3.9, 28, 4, "dosa", 80],
+  ["Masala dosa", 180, 4, 25, 7, "dosa", 180],
+  ["Paratha, plain", 320, 7, 45, 13, "paratha", 70],
+  ["Aloo paratha", 230, 5, 33, 9, "paratha", 120],
+  ["Naan", 290, 9, 50, 5.1, "naan", 90],
+  ["Puri", 350, 7, 45, 16, "puri", 25],
+  ["Pav / bun", 280, 8.5, 50, 4.5, "pav", 40],
+  ["Samosa", 290, 5, 31, 16, "samosa", 80],
+  ["Pakora / bhaji", 300, 7, 28, 18, "piece", 20],
+  ["Momos, chicken, steamed", 190, 9, 24, 6, "momo", 30],
+  ["Namkeen / bhujia", 540, 14, 47, 33, "handful", 30],
+  ["Kheer", 135, 4, 20, 4.5, "bowl", 150],
+  ["Gulab jamun", 330, 5, 50, 12, "piece", 40],
+  ["Jalebi", 380, 2, 60, 15, "piece", 20],
+  ["Lassi, sweet", 90, 3, 14, 2.5, "glass", 250, 1],
+  ["Buttermilk / chaas", 25, 1.5, 2.5, 1, "glass", 250, 1],
+  ["Masala chai, milk and sugar", 50, 1.5, 7, 1.7, "cup", 150, 1],
+  // More carbs
+  ["Oatmeal, cooked with water", 71, 2.5, 12, 1.5, "bowl", 234],
+  ["Muesli", 370, 10, 66, 6, "bowl", 50],
+  ["Granola", 471, 10, 64, 20, "serving", 50],
+  ["Rice cakes", 387, 8, 82, 2.8, "cake", 9],
+  ["Couscous, cooked", 112, 3.8, 23, 0.2, "cup", 157],
+  ["Rice noodles, cooked", 108, 1.8, 24, 0.2, "cup", 175],
+  ["Egg noodles, cooked", 138, 4.5, 25, 2.1, "cup", 160],
+  ["Instant noodles, dry block", 440, 9, 62, 17, "pack", 70],
+  ["Bagel, plain", 250, 10, 49, 1.5, "bagel", 98],
+  ["Tortilla / wrap, wheat", 310, 8, 51, 8, "wrap", 45],
+  ["Croissant", 406, 8.2, 45.8, 21, "croissant", 57],
+  ["Glucose biscuits", 450, 6.5, 77, 12.5, "biscuit", 6],
+  ["Digestive biscuits", 480, 7, 64, 21, "biscuit", 15],
+  ["Popcorn, air-popped", 387, 13, 78, 4.5, "cup", 8],
+  ["Potato chips", 536, 7, 53, 35, "packet", 30],
+  // More fruit and veg
+  ["Papaya", 43, 0.5, 10.8, 0.3, "cup", 145],
+  ["Watermelon", 30, 0.6, 7.6, 0.2, "cup", 152],
+  ["Pineapple", 50, 0.5, 13.1, 0.1, "cup", 165],
+  ["Pomegranate seeds", 83, 1.7, 18.7, 1.2, "cup", 87],
+  ["Strawberries", 32, 0.7, 7.7, 0.3, "cup", 150],
+  ["Blueberries", 57, 0.7, 14.5, 0.3, "cup", 148],
+  ["Guava", 68, 2.6, 14.3, 1, "guava", 55],
+  ["Pear", 57, 0.4, 15.2, 0.1, "medium", 178],
+  ["Kiwi", 61, 1.1, 14.7, 0.5, "kiwi", 70],
+  ["Cauliflower", 25, 1.9, 5, 0.3, "cup", 100],
+  ["Cabbage", 25, 1.3, 5.8, 0.1, "cup", 90],
+  ["Bell pepper / capsicum", 31, 1, 6, 0.3, "pepper", 120],
+  ["Mushrooms", 22, 3.1, 3.3, 0.3, "cup", 70],
+  ["Okra / bhindi, raw", 33, 1.9, 7.5, 0.2, "cup", 100],
+  ["Green beans", 31, 1.8, 7, 0.2, "cup", 100],
+  ["Eggplant / brinjal", 25, 1, 5.9, 0.2, "cup", 80],
+  ["Beetroot", 43, 1.6, 9.6, 0.2, "medium", 80],
+  ["Zucchini", 17, 1.2, 3.1, 0.3, "medium", 200],
+  ["Garlic", 149, 6.4, 33, 0.5, "clove", 3],
+  // More nuts, seeds and fats
+  ["Chia seeds", 486, 16.5, 42.1, 30.7, "tbsp", 12],
+  ["Flaxseed, ground", 534, 18.3, 28.9, 42.2, "tbsp", 10],
+  ["Pumpkin seeds", 559, 30.2, 10.7, 49, "handful", 28],
+  ["Sunflower seeds", 584, 20.8, 20, 51.5, "handful", 28],
+  ["Pistachios", 560, 20.2, 27.2, 45.3, "handful", 28],
+  ["Almond butter", 614, 21, 18.8, 55.5, "tbsp", 16],
+  ["Coconut, fresh", 354, 3.3, 15.2, 33.5, "piece", 45],
+  ["Coconut, desiccated", 660, 6.9, 23.7, 64.5, "tbsp", 5],
+  ["Coconut oil", 892, 0, 0, 99, "tbsp", 13.6],
+  // Fast food, sauces and drinks
+  ["Cheeseburger, fast food", 252, 13, 27, 10.5, "burger", 119],
+  ["Fried chicken, breaded", 260, 21, 9, 16, "piece", 120],
+  ["Chicken wrap / shawarma", 200, 12, 20, 8, "wrap", 250],
+  ["Ketchup", 101, 1, 27, 0.1, "tbsp", 17],
+  ["Soy sauce", 53, 8.1, 4.9, 0.6, "tbsp", 16],
+  ["Jaggery", 383, 0.4, 98, 0.1, "piece", 10],
+  ["Black coffee", 2, 0.3, 0, 0, "cup", 240, 1],
+  ["Apple juice", 46, 0.1, 11.3, 0.1, "glass", 250, 1],
+  ["Sports drink", 26, 0, 6.4, 0, "bottle", 500, 1],
+  ["Energy drink", 45, 0, 11, 0, "can", 250, 1],
+  ["Wine, red", 85, 0.1, 2.6, 0, "glass", 150, 1],
+  ["Spirits (whisky, vodka, rum)", 231, 0, 0, 0, "shot", 30, 1]
 ].map(a => ({ n: a[0], k: a[1], p: a[2], c: a[3], f: a[4], sl: a[5], sg: a[6], ml: !!a[7], src: "USDA" }));
 
 const $ = id => document.getElementById(id);
@@ -159,7 +299,7 @@ function render() { $("dDay").value = day; renderTotals(); renderList(); renderT
 function search(q) {
   const w = q.toLowerCase().split(/\s+/).filter(Boolean);
   if (!w.length) return [];
-  return mine.concat(BASE).filter(f => w.every(x => f.n.toLowerCase().includes(x))).slice(0, 8);
+  return mine.concat(BASE).filter(f => w.every(x => f.n.toLowerCase().includes(x))).slice(0, 12);
 }
 function showResults(list, online) {
   $("dRes").innerHTML = list.map((f, i) => `<button class="dopt" data-i="${i}"><span>${esc(f.n)}</span><small>${Math.round(f.k)} kcal · P ${r1(f.p)} · C ${r1(f.c)} · F ${r1(f.f)} per 100 ${f.ml ? "ml" : "g"}${online ? " · Open Food Facts" : f.src === "you" ? " · yours" : ""}</small></button>`).join("");
@@ -201,7 +341,7 @@ async function online() {
       if (!p.product_name || !(k >= 0 && k <= 950)) return null;
       const brand = String([].concat(p.brands || [])[0] || "").replace(/^[a-z]{2}:/, "").replace(/-/g, " ");
       return { n: String(p.product_name).slice(0, 80) + (brand ? " (" + brand.slice(0, 40) + ")" : ""), k, p: num(n.proteins_100g, 100), c: num(n.carbohydrates_100g, 100), f: num(n.fat_100g, 100), sl: +p.serving_quantity > 0 ? "serving" : "", sg: +p.serving_quantity > 0 && +p.serving_quantity < 2000 ? +p.serving_quantity : 0, src: "OFF" };
-    }).filter(Boolean).slice(0, 8);
+    }).filter(Boolean).slice(0, 12);
     showResults(list, true);
     msg(list.length ? "Results from Open Food Facts, a crowd-sourced database: check them against the label." : "No matches online. Try a brand name, or create the food yourself.");
   } catch (e) { msg("Online search failed. Check your connection, or create the food yourself.") }
