@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141518">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PL Log">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>PL Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a training log, plain and exact, like a meet scoresheet.
+   IDEA: the competition scoresheet — a lift, its attempts, a number per box.
+   PICTURE: the session sheet itself, with the live calorie figure set large beside it.
+   COLOUR and TYPE: white ground, iron-black ink, competition-plate red accent, 20 kg-plate blue support; Barlow Condensed titles, Barlow text.
+   LAYOUT: header with estimated maxes, week/day tabs, sheet + calorie panel, history below. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111214);--ink:light-dark(#141518,#eceef1);--mute:light-dark(#5b606a,#a2a8b3);--line:light-dark(#dcdfe4,#2c2f35);--zone:light-dark(#f2f4f7,#1a1c20);--red:light-dark(#c8202a,#ff5a5f);--blue:light-dark(#1f4fd1,#7ea0ff);--ok:light-dark(#1f7a3a,#5cc985)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,46px)}h2{font-size:26px}h3{font-size:21px}
+.band{padding:clamp(20px,3.5vw,44px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--ink);color:var(--bg);padding-bottom:22px}
+header p{margin:6px 0 0;color:light-dark(#c9ccd2,#4a4f58);font-size:15px}
+.maxes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:20px}
+.max{border-top:4px solid var(--red);padding-top:8px}.max:nth-child(2){border-color:var(--blue)}.max:nth-child(3){border-color:light-dark(#f4c20d,#f4c20d)}
+.max b{display:block;font:700 clamp(26px,4vw,38px)/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.max span{font-size:14px;color:light-dark(#c9ccd2,#4a4f58)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.tabs button{min-height:44px;min-width:52px;padding:0 12px;border:1px solid var(--line);background:var(--zone);color:var(--ink);font:600 16px Barlow,sans-serif;border-radius:6px;cursor:pointer;position:relative}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs button.done::after{content:"";position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.lbl{font-size:13px;color:var(--mute);margin:14px 0 6px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start;margin-top:18px}
+.sheet{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.sheet>.head{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between}
+.sheet>.head small{color:var(--mute);font-size:14px}
+.lift{padding:16px 18px;border-bottom:1px solid var(--line)}
+.lift .rx{font-size:15px;color:var(--mute);margin:4px 0 10px}.rx strong{color:var(--ink);font-weight:600}
+table{width:100%;border-collapse:collapse}
+th{font-size:13px;font-weight:500;color:var(--mute);text-align:left;padding:4px 6px}
+td{padding:4px 6px;vertical-align:middle}
+td.n{width:46px;color:var(--mute);font-size:14px;white-space:nowrap}
+td.e{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;width:90px;font-size:15px}
+input,select,textarea{font:16px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:8px 10px;width:100%}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+input::placeholder{color:light-dark(#9aa0a9,#6c727c)}
+.acc{padding:16px 18px;background:var(--zone)}
+.acc .row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.8fr) minmax(0,1fr);gap:8px;align-items:center;margin-top:8px}
+.acc .row div{font-size:15px}.acc .row small{display:block;color:var(--mute);font-size:13px}
+.btn{min-height:44px;padding:0 18px;border-radius:6px;border:1px solid var(--line);background:var(--zone);color:var(--ink);font:600 16px Barlow,sans-serif;cursor:pointer}
+.btn.go{background:var(--red);border-color:var(--red);color:#fff}
+.btn.add{min-height:36px;font-size:14px;margin-top:6px;padding:0 12px}
+.panel{position:sticky;top:16px;border:1px solid var(--line);border-radius:8px;padding:18px}
+.kcal{font:700 clamp(56px,9vw,84px)/.95 "Barlow Condensed",sans-serif;color:var(--red);margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.kcal small{font-size:24px;color:var(--ink);margin-left:6px}
+.f{color:var(--mute);font-size:14px;margin:0 0 14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:block;font-size:14px;color:var(--mute)}label input,label select,label textarea{margin-top:4px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.status{font-size:14px;color:var(--mute);margin-top:10px;min-height:21px}
+.rest{padding:40px 18px;text-align:center;color:var(--mute)}
+.hist{margin-top:10px}.hist td,.hist th{border-bottom:1px solid var(--line);padding:9px 6px}
+.hist td.r,.hist th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sum{display:flex;flex-wrap:wrap;gap:8px 28px;margin:8px 0 0;color:var(--mute);font-size:15px}.sum b{color:var(--ink)}
+.note{font-size:13px;color:var(--mute);margin-top:14px}
+.fig{position:relative;min-height:300px;margin-top:8px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.empty{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:20px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:8px}.empty[hidden]{display:none}
+.legend{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:8px;font-size:15px}.legend i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.ax{fill:var(--mute);font:12px Barlow,sans-serif}.gl{stroke:var(--line)}
+header.band{padding-top:calc(env(safe-area-inset-top) + clamp(20px,3.5vw,44px))}
+main.band{padding-bottom:calc(env(safe-area-inset-bottom) + 32px)}
+.band{padding-left:max(5vw,16px,env(safe-area-inset-left));padding-right:max(5vw,16px,env(safe-area-inset-right))}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+label.btn{display:inline-flex;align-items:center;color:var(--ink)}
+pre,.scroll{overflow-x:auto}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.panel{position:static}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}
+.acc .row{grid-template-columns:1fr 1fr}.acc .row div{grid-column:1/-1}td.e{width:64px}}
+@media(prefers-reduced-motion:no-preference){.kcal{transition:color .3s}.flash{animation:fl .5s}@keyframes fl{from{opacity:.4}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>8-week powerlifting log</h1>
+  <p>DUP with RPE loading, 6 days a week. Log your sets and session time; maxes and calories are estimated as you go.</p>
+  <div class="maxes" id="maxes"></div>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <div class="lbl">Week</div><div class="tabs" id="weeks"></div>
+  <div class="lbl">Day</div><div class="tabs" id="days"></div>
+  <div class="grid">
+    <section class="sheet" id="sheet" aria-live="polite"></section>
+    <aside class="panel">
+      <h2 style="font-size:21px">Session energy</h2>
+      <div class="kcal" id="kcal">0<small>kcal</small></div>
+      <p class="f" id="formula">Enter a duration to estimate.</p>
+      <div class="two">
+        <label>Duration (min)<input id="dur" type="number" inputmode="numeric" min="0" step="5" placeholder="75"></label>
+        <label>Bodyweight (kg)<input id="bw" type="number" inputmode="decimal" min="30" step="0.1"></label>
+        <label>Height (cm)<input id="ht" type="number" inputmode="numeric" min="120" max="230"></label>
+        <label>Age<input id="age" type="number" inputmode="numeric" min="14" max="90" placeholder="for accuracy"></label>
+      </div>
+      <label style="margin-top:10px">Effort level
+        <select id="met">
+          <option value="auto">Auto: from the lifts you logged</option>
+          <option value="3.5">Light: long rests, mostly accessories (MET 3.5)</option>
+          <option value="5">Moderate: typical heavy session (MET 5.0)</option>
+          <option value="6">Vigorous: short rests, high volume (MET 6.0)</option>
+        </select></label>
+      <div class="two" style="margin-top:10px">
+        <label>Date<input id="date" type="date"></label>
+        <label>Notes<input id="notes" type="text" maxlength="300" placeholder="Sleep, aches, cues"></label>
+      </div>
+      <div class="actions"><button class="btn go" id="save">Save session</button><button class="btn" id="del" hidden>Delete log</button></div>
+      <div class="status" id="status">Loading…</div>
+      <p class="note">Calories = MET × your resting burn per hour × hours. Auto effort weights the 2024 Compendium of Physical Activities values by the sets you log: squat and deadlift work 5.0, bench, upper-body and isolation work 3.5. RPE is not used because studies find intensity and closeness to failure change session calories little. With your age, resting burn comes from the revised Harris-Benedict equation instead of the standard 1 kcal/kg/h, which overstates it at higher bodyweights. Lab methods miss some anaerobic energy, so treat this as a rough estimate. It is a rough estimate of total burn, not a measurement; lifting with long rests often lands lower.</p>
+    </aside>
+  </div>
+
+  <h2 style="margin-top:44px">e1RM progress</h2>
+  <div class="legend" id="legend"></div>
+  <div class="fig"><svg id="chart" role="img" aria-label="Best estimated one-rep max per week for squat, bench and deadlift"></svg><p class="empty" id="chartEmpty">Log a competition squat, bench or deadlift with weight, reps and RPE to start the chart.</p></div>
+
+  <h2 style="margin-top:44px">Bodyweight</h2>
+  <div class="legend" id="bwLegend"></div>
+  <div class="fig"><svg id="bwChart" role="img" aria-label="Bodyweight recorded with each logged session"></svg><p class="empty" id="bwEmpty">Your bodyweight is saved with each session. Weigh in, update the Bodyweight box, and save to start the chart.</p></div>
+
+  <h2 style="margin-top:44px">History</h2>
+  <div class="sum" id="sum"></div>
+  <div class="scroll"><table class="hist stack" id="hist"></table></div>
+
+  <h2 style="margin-top:44px">Backup</h2>
+  <p style="margin:8px 0 0;max-width:62ch">Your log is stored only on this phone. Export a backup every week or so and save it to Files or iCloud Drive. Restoring merges a backup into this log; where both have the same session, the newer save wins.</p>
+  <div class="actions"><button class="btn" id="exp">Export backup</button><label class="btn" for="imp">Restore from backup</label><input class="vh" type="file" id="imp" accept=".json,application/json"></div>
+  <div class="status" id="bkStatus"></div>
+</div></main>
+
+<script>
+{
+const WEEKS=8, DAYS=["Mon","Tue","Wed","Thu","Fri","Sat"];
+const PHASE=w=>w<=2?"Re-entry":w<=5?"Accumulation":w<=7?"Intensification":"Taper + test";
+const LIFT={
+  sq1:{n:"Competition squat",t:"Squat",rx:["4×4 @6–7","4×4 @7","5×4 @7–8","1×3 @8 → 4×3 −5%","1×3 @8.5 → 4×3 −5%","1×2 @8.5 → 3×2 −5%","1×1 @9 → 3×2 −10%","1×1 @7 → 2×2 −10%"]},
+  cgb:{n:"Close-grip bench",rx:["2×8 @6","3×8 @6–7","3×8 @7","3×8 @7.5","4×6 @7.5","3×6 @7.5","3×5 @7","2×3 @6"]},
+  bp2:{n:"Competition bench",t:"Bench",rx:["4×4 @6–7","4×4 @7","5×4 @7–8","1×3 @8 → 4×3 −5%","1×3 @8.5 → 4×3 −5%","1×2 @8.5 → 4×2 −5%","1×1 @9 → 3×2 −8%","1×1 @7 → 2×2 −10%"]},
+  dl3:{n:"Competition deadlift",t:"Deadlift",rx:["3×4 @6","3×4 @7","4×4 @7–8","1×3 @8 → 3×3 −7%","1×3 @8.5 → 3×3 −7%","1×2 @8.5 → 2×2 −7%","1×1 @9 → 2×2 −10%","1×1 @7"]},
+  sq4:{n:"Competition squat (volume)",t:"Squat",rx:["3×6 @6","3×6 @6–7","4×6 @7","4×6 @7–8","5×5 @7–8","4×4 @7.5","3×3 @7.5","2×3 @5–6"]},
+  bp4:{n:"Competition bench (volume)",t:"Bench",rx:["3×8 @6","3×8 @7","4×8 @7","4×7 @7–8","5×6 @7–8","4×5 @7.5","3×4 @7.5","3×3 @6"]},
+  pb5:{n:"Paused bench (2 s)",rx:["3×3 @6","3×4 @6–7","4×4 @7","4×4 @7.5","5×3 @8","4×3 @8","3×2 @8"]},
+  dl6:{n:"Deadlift variation",rx:["3×8 @6","3×8 @7","3×8 @7–8","4×3 @7","4×3 @7.5","3×2 @7.5","2×2 @7"]},
+  psq:{n:"Paused squat (2 s)",rx:["2×3 @5–6","3×3 @6","3×4 @6–7","3×4 @7","3×4 @7","3×3 @7","2×3 @7"]},
+  tsq:{n:"Squat test",t:"Squat",test:1},tbp:{n:"Bench test",t:"Bench",test:1},tdl:{n:"Deadlift test",t:"Deadlift",test:1}
+};
+const DAY=[
+  {t:"Squat strength",l:["sq1","cgb"],a:[["Chest-supported row","3","8–12"],["45° back extension","3","10–15"],["Ab wheel or plank","3","8–12 / 30–45 s"]]},
+  {t:"Bench strength",l:["bp2"],a:[["Lat pulldown (neutral)","3","10–12"],["Rear-delt fly","3","15–20"],["Triceps rope pushdown","3","10–15"]]},
+  {t:"Deadlift strength",l:["dl3"],a:[["Leg curl","3","10–15"],["DB split squat","2","8–10 per leg"],["Hanging knee raise or cable crunch","3","10–15"]]},
+  {t:"Volume",l:["sq4","bp4"],a:[["Seated cable row","3","10–12"],["Face pull","3","15–20"]]},
+  {t:"Bench technique",l:["pb5"],a:[["Seated DB overhead press","3","8–12"],["Pull-up / assisted","3","6–10"],["DB curl","3","10–15"],["Overhead cable triceps ext.","3","10–15"]]},
+  {t:"Pull + squat technique",l:["dl6","psq"],a:[["Leg press","3","10–12"],["Side plank or Pallof press","3","30 s / 10 per side"]]}
+];
+const W8={0:"Taper: openers",1:"Taper: bench opener",2:"Taper: deadlift opener",3:"Taper: light",4:null,5:"Test day"};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const key=(w,d)=>"w"+w+"-d"+d;
+const today=()=>{const t=new Date();return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")};
+
+// RTS-style chart: % of 1RM depends on reps + reps-in-reserve (10 − RPE).
+const PCT=[0,100,95.5,92.2,89.2,86.3,83.7,81.1,78.6,76.2,73.9,71.3,68.0];
+function pct(reps,rpe){const n=reps+10-rpe;if(!(n>=1&&n<=12))return null;const lo=Math.floor(n),hi=Math.ceil(n);return PCT[lo]+(PCT[hi]-PCT[lo])*(n-lo)}
+function e1(w,r,rpe){const p=pct(+r,+rpe);return w>0&&r>0&&rpe>=5&&p?w/(p/100):null}
+const mid=s=>{const m=String(s).split(/[–-]/).map(Number).filter(x=>!isNaN(x));return m.length?m.reduce((a,b)=>a+b)/m.length:null};
+const r25=x=>Math.round(x/2.5)*2.5;
+
+let sessions={}, cfg={bw:129,ht:188,age:26,met:"auto"}, lastMet=5, db=null, col=null, sel={w:1,d:0}, dirty=false, armed=false, loaded=false;
+
+function lifts(w,d){if(w===8){if(d===4)return null;if(d===5)return["tsq","tbp","tdl"];return DAY[d].l.filter(k=>LIFT[k].rx[7])}return DAY[d].l}
+function liftName(k,w){return k==="dl6"?(w<=3?"Romanian deadlift":"Paused deadlift (below knee)"):LIFT[k].n}
+function accs(w,d){
+  if(w===8)return d<2?DAY[d].a.filter((a,i)=>d===1||i!==1).map(a=>[a[0],"2",a[2]+" light"]):[];
+  return DAY[d].a.map(a=>[a[0],String(w===1?2:w===7?Math.max(1,a[1]-1):+a[1]),a[2]]);
+}
+// Expand "1×3 @8 → 4×3 −5%" into one row per set.
+function rows(rx){
+  const out=[];let top=null;
+  for(const seg of rx.split("→")){
+    const m=seg.match(/(\d+)×(\d+)(?:\s*@([\d.–-]+))?/);if(!m)continue;
+    const off=seg.match(/−(\d+)%/);
+    for(let i=0;i<+m[1];i++)out.push({r:+m[2],rpe:m[3]||"",off:off?+off[1]:0,top:!off});
+  }
+  return out;
+}
+function currentMax(t){let best=null;for(const s of ordered())for(const[k,sets]of Object.entries(s.lifts||{}))if(LIFT[k]?.t===t){const b=Math.max(0,...sets.map(x=>e1(x.w,x.r,x.rpe)||0));if(b)best=b}return best}
+function lastWeight(k){let w=null;for(const s of ordered()){const x=(s.lifts?.[k]||[]).find(x=>x.w>0);if(x)w=x.w}return w}
+function ordered(){return Object.values(sessions).filter(s=>s&&s.week).sort((a,b)=>a.week-b.week||a.day-b.day)}
+
+function renderMaxes(){
+  $("maxes").innerHTML=["Squat","Bench","Deadlift"].map(t=>{
+    const vals=[];for(const s of ordered())for(const[k,sets]of Object.entries(s.lifts||{}))if(LIFT[k]?.t===t){const b=Math.max(0,...sets.map(x=>e1(x.w,x.r,x.rpe)||0));if(b)vals.push(b)}
+    const cur=vals.at(-1),d=vals.length>1?Math.round(cur)-Math.round(vals[0]):null;
+    return `<div class="max"><span>${t} e1RM</span><b>${cur?Math.round(cur)+" kg":"—"}</b><span>${d===null?(cur?"First estimate":"Log a top set to estimate"):(d>=0?"+":"")+Math.round(d)+" kg since first"}</span></div>`}).join("");
+}
+function renderTabs(){
+  $("weeks").innerHTML=Array.from({length:WEEKS},(_,i)=>{const w=i+1,all=DAY.every((_,d)=>(w===8&&d===4)||sessions[key(w,d)]);return `<button data-w="${w}" aria-pressed="${sel.w===w}" class="${all?"done":""}" aria-label="Week ${w}${all?", complete":""}">${w}</button>`}).join("");
+  $("days").innerHTML=DAY.map((x,d)=>{const done=!!sessions[key(sel.w,d)];return `<button data-d="${d}" aria-pressed="${sel.d===d}" class="${done?"done":""}" aria-label="${DAYS[d]}${done?", logged":""}">${DAYS[d]}</button>`}).join("");
+}
+function renderSheet(){
+  const {w,d}=sel,s=sessions[key(w,d)],L=lifts(w,d);
+  const title=w===8?W8[d]:DAY[d].t;
+  let h=`<div class="head"><h2>${DAYS[d]} · ${esc(title||"Rest")}</h2><small>Week ${w} · ${PHASE(w)}${s?" · logged "+esc(s.date):""}</small></div>`;
+  if(!L){$("sheet").innerHTML=h+`<div class="rest"><h3>Rest day</h3><p>Week 8 Friday is off before Saturday's test. Eat, sleep, stay loose.</p></div>`;fillPanel(s);return}
+  for(const k of L){
+    const lf=LIFT[k],saved=s?.lifts?.[k];let R;
+    if(lf.test)R=[{r:1,rpe:"7–8",lab:"Opener"},{r:1,rpe:"8.5–9",lab:"2nd"},{r:1,rpe:"PR",lab:"3rd"}];
+    else R=rows(lf.rx[w-1]);
+    const max=lf.t?currentMax(lf.t):null,lw=lastWeight(k);
+    let topSug=null;
+    const body=R.map((x,i)=>{
+      let sug=null;
+      if(max&&!lf.test){const p=pct(x.r,mid(x.rpe)??8);if(x.top&&p)topSug=sug=r25(max*p/100);else if(topSug)sug=r25(topSug*(1-x.off/100))}
+      else if(lf.test&&max)sug=r25(max*[.91,.96,1.01][i]);
+      const v=saved?.[i]||{};
+      return `<tr><td class="n">${x.lab||"Set "+(i+1)}</td>
+        <td><input data-k="${k}" data-i="${i}" data-f="w" type="number" inputmode="decimal" step="0.5" min="0" aria-label="${esc(lf.n)} set ${i+1} weight" placeholder="${sug?"~"+sug:lw?lw:"kg"}" value="${esc(v.w??"")}"></td>
+        <td><input data-k="${k}" data-i="${i}" data-f="r" type="number" inputmode="numeric" min="0" aria-label="reps" value="${esc(v.r??x.r)}"></td>
+        <td><input data-k="${k}" data-i="${i}" data-f="rpe" type="number" inputmode="decimal" step="0.5" min="5" max="10" aria-label="RPE" placeholder="${esc(x.rpe)}" value="${esc(v.rpe??"")}"></td>
+        <td class="e" data-e="${k}-${i}"></td></tr>`}).join("");
+    const extra=(saved?.length||0)>R.length?saved.slice(R.length):[];
+    h+=`<div class="lift"><h3>${esc(liftName(k,w))}</h3>
+      <div class="rx">${lf.test?"Warm up, then three attempts. Suggestions use your current e1RM.":`Today: <strong>${esc(lf.rx[w-1])}</strong>${max?` · e1RM ${Math.round(max)} kg, weights shown as ~suggestions`:w===1&&lf.t?" · calibration week: your top set sets your e1RM":""}`}</div>
+      <table><thead><tr><th></th><th>kg</th><th>Reps</th><th>RPE</th><th style="text-align:right">e1RM</th></tr></thead><tbody data-body="${k}">${body}${extra.map((v,j)=>extraRow(k,R.length+j,v)).join("")}</tbody></table>
+      <button class="btn add" data-add="${k}">+ Add set</button></div>`;
+  }
+  const A=accs(w,d);
+  if(A.length)h+=`<div class="acc"><h3>Accessories</h3><div class="rx" style="color:var(--mute);font-size:14px;margin:4px 0 0">When every set hits the top of the range at about RPE 8, add weight next time.</div>${A.map((a,i)=>{const v=s?.acc?.[i]||{};return `<div class="row"><div>${esc(a[0])}<small>${a[1]} × ${esc(a[2])}</small></div>
+    <input data-a="${i}" data-f="w" type="number" inputmode="decimal" step="0.5" min="0" placeholder="kg" aria-label="${esc(a[0])} weight" value="${esc(v.w??"")}">
+    <input data-a="${i}" data-f="r" type="text" placeholder="reps e.g. 12/11/10" aria-label="${esc(a[0])} reps" value="${esc(v.r??"")}"></div>`}).join("")}</div>`;
+  $("sheet").innerHTML=h;fillPanel(s);updateE1();
+}
+function extraRow(k,i,v={}){return `<tr><td class="n">Set ${i+1}</td><td><input data-k="${k}" data-i="${i}" data-f="w" type="number" inputmode="decimal" step="0.5" min="0" aria-label="set ${i+1} weight" placeholder="kg" value="${esc(v.w??"")}"></td><td><input data-k="${k}" data-i="${i}" data-f="r" type="number" inputmode="numeric" min="0" aria-label="reps" value="${esc(v.r??"")}"></td><td><input data-k="${k}" data-i="${i}" data-f="rpe" type="number" inputmode="decimal" step="0.5" min="5" max="10" aria-label="RPE" value="${esc(v.rpe??"")}"></td><td class="e" data-e="${k}-${i}"></td></tr>`}
+function fillPanel(s){
+  $("dur").value=s?.dur??"";$("bw").value=s?.bw??cfg.bw;$("ht").value=s?.ht??cfg.ht??"";$("age").value=s?.age??cfg.age??"";$("met").value=String(s?.metMode??s?.met??cfg.met);
+  $("date").value=s?.date??today();$("notes").value=s?.notes??"";$("del").hidden=!s;armed=false;$("del").textContent="Delete log";calc();
+}
+// Effort from the lift mix, using 2024 Compendium codes: squat/deadlift-type sets 5.0 (02052),
+// bench, upper-body and isolation sets 3.5 (02054). RPE is left out: studies find load and
+// proximity to failure change total session energy little; work done and muscle mass drive it.
+const LOWER=new Set(["sq1","sq4","dl3","dl6","psq","tsq","tdl"]),lowAcc=n=>/split squat|leg press/i.test(n);
+function autoMet(){
+  const A=accs(sel.w,sel.d);let lo=0,up=0;
+  for(const e of document.querySelectorAll('[data-k][data-f="w"]'))if(+e.value>0)LOWER.has(e.dataset.k)?lo++:up++;
+  for(const e of document.querySelectorAll('[data-a][data-f="w"]')){const i=+e.dataset.a,r=document.querySelector(`[data-a="${i}"][data-f="r"]`);if(e.value||r?.value)lowAcc(A[i][0])?lo+=+A[i][1]:up+=+A[i][1]}
+  let why=`${lo} lower-body, ${up} upper/accessory sets`;
+  if(!lo&&!up){ // nothing logged yet: use the day's planned sets
+    for(const k of lifts(sel.w,sel.d)||[]){const n=LIFT[k].test?3:rows(LIFT[k].rx[sel.w-1]).length;LOWER.has(k)?lo+=n:up+=n}
+    for(const a of A)lowAcc(a[0])?lo+=+a[1]:up+=+a[1];why="from today's planned sets";
+  }
+  return{met:lo+up?Math.round((lo*5+up*3.5)/(lo+up)*10)/10:4,why};
+}
+// Resting burn per hour. Standard METs assume 1 kcal/kg/h, which overstates it for larger bodies
+// (Byrne 2005), so with age and height use revised Harris-Benedict for men (Compendium corrected-MET method).
+function restPerHour(bw){const h=+$("ht").value,a=+$("age").value;return h>0&&a>0?(88.362+13.397*bw+4.799*h-5.677*a)/24:bw}
+function calc(){
+  const mode=$("met").value,a=mode==="auto"?autoMet():{met:+mode,why:""};lastMet=a.met;
+  const m=+$("dur").value,bw=+$("bw").value,r=bw>0?restPerHour(bw):0,k=m>0&&r>0?Math.round(a.met*r*m/60):0;
+  $("kcal").innerHTML=`${k}<small>kcal</small>`;
+  $("formula").textContent=k?`MET ${a.met.toFixed(1)}${a.why?" ("+a.why+")":""} × resting ${Math.round(r)} kcal/h${+$("age").value?" (Harris-Benedict)":" (standard; add age to correct)"} × ${(m/60).toFixed(2)} h`:"Enter a duration to estimate.";return k;
+}
+function updateE1(){
+  for(const td of document.querySelectorAll("td.e")){const[k,i]=td.dataset.e.split("-"),g=f=>document.querySelector(`[data-k="${k}"][data-i="${i}"][data-f="${f}"]`)?.value;const v=e1(+g("w"),+g("r"),+g("rpe"));td.textContent=v?Math.round(v)+" kg":""}
+}
+function collect(){
+  const L={};for(const el of document.querySelectorAll("[data-k]")){const k=el.dataset.k,i=+el.dataset.i;(L[k]??=[]);(L[k][i]??={})[el.dataset.f]=el.value===""?null:+el.value}
+  for(const k in L)L[k]=L[k].map(x=>x||{});
+  const A=[];for(const el of document.querySelectorAll("[data-a]")){const i=+el.dataset.a;(A[i]??={n:accs(sel.w,sel.d)[i][0]})[el.dataset.f]=el.dataset.f==="w"?(el.value===""?null:+el.value):el.value}
+  return {week:sel.w,day:sel.d,date:$("date").value||today(),dur:+$("dur").value||0,bw:+$("bw").value||cfg.bw,ht:+$("ht").value||null,age:+$("age").value||null,kcal:calc(),met:lastMet,metMode:$("met").value,notes:$("notes").value.slice(0,300),lifts:L,acc:A.map(a=>a||{}),savedAt:Date.now()};
+}
+function renderHist(){
+  const S=ordered();
+  const tm=S.reduce((a,s)=>a+(s.dur||0),0),tk=S.reduce((a,s)=>a+(s.kcal||0),0);
+  $("sum").innerHTML=`<span><b>${S.length}</b> of 47 sessions</span><span><b>${Math.floor(tm/60)} h ${tm%60} min</b> trained</span><span><b>${tk.toLocaleString()}</b> kcal est.</span>`;
+  if(!S.length){$("hist").innerHTML=`<tbody><tr><td style="color:var(--mute)">No sessions logged yet. Fill in today's sheet and press Save.</td></tr></tbody>`;return}
+  $("hist").innerHTML=`<thead><tr><th>Session</th><th>Date</th><th class="r">Time</th><th class="r">kcal</th><th>Best e1RM</th><th>Notes</th></tr></thead><tbody>${S.slice().reverse().map(s=>{
+    let best="";for(const[k,sets]of Object.entries(s.lifts||{})){const lf=LIFT[k];if(!lf?.t)continue;const b=Math.max(0,...sets.map(x=>e1(x.w,x.r,x.rpe)||0));if(b)best+=(best?", ":"")+lf.t+" "+Math.round(b)}
+    return `<tr><td>W${+s.week} ${DAYS[s.day]??""}</td><td>${esc(s.date)}</td><td class="r">${+s.dur||0} min</td><td class="r">${+s.kcal||0}</td><td>${esc(best||"—")}</td><td>${esc(s.notes||"")}</td></tr>`}).join("")}</tbody>`;
+}
+const CLR={Squat:"var(--red)",Bench:"var(--blue)",Deadlift:"light-dark(#a87700,#f4c20d)"};
+function weekly(){ // best e1RM per lift per week, competition lifts only
+  const L={Squat:[],Bench:[],Deadlift:[]};
+  for(const s of ordered())for(const[k,sets]of Object.entries(s.lifts||{})){const t=LIFT[k]?.t;if(!t)continue;const b=Math.max(0,...sets.map(x=>e1(x.w,x.r,x.rpe)||0));if(b)L[t][s.week]=Math.max(L[t][s.week]||0,b)}
+  return L;
+}
+// Shared line chart. series: [{name,color,pts:[[x,value,tooltip]]}]; x runs from week 1 to the end of week 8.
+function plot(svg,emptyEl,legendEl,series,dp){
+  const W=svg.clientWidth,H=svg.clientHeight,all=series.flatMap(s=>s.pts.map(p=>p[1])),f=v=>v.toFixed(dp);
+  legendEl.innerHTML=series.map(s=>{const v=s.pts.map(p=>p[1]),a=v.length&&+f(v.at(-1)),d=v.length>1&&+(a-f(v[0])).toFixed(dp);return `<span><i style="background:${s.color}"></i>${s.name} ${v.length?f(a)+" kg":"—"}${v.length>1?` (${d>=0?"+":""}${d.toFixed(dp)} since first)`:""}</span>`}).join("");
+  emptyEl.hidden=all.length>0;
+  if(!all.length||!W){svg.innerHTML="";return}
+  let lo=Math.min(...all),hi=Math.max(...all);const pad=Math.max(dp?1:5,(hi-lo)*.08);
+  const step=[.5,1,2,5,10,20,25,50,100].find(s=>(hi-lo+2*pad)/s<=5)||100;lo=Math.floor((lo-pad)/step)*step;hi=Math.ceil((hi+pad)/step)*step;
+  const m={l:46,r:14,t:12,b:28},narrow=W<520,x=w=>m.l+(w-1)/7.85*(W-m.l-m.r),y=v=>m.t+(hi-v)/(hi-lo)*(H-m.t-m.b);
+  let g="";
+  for(let v=lo;v<=hi+1e-9;v+=step)g+=`<line class="gl" x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${m.l-8}" y="${y(v)+4}" text-anchor="end">${+v.toFixed(1)}</text>`;
+  for(let w=1;w<=8;w++)g+=`<text class="ax" x="${x(w)}" y="${H-8}" text-anchor="middle">${narrow?w:"Week "+w}</text>`;
+  for(const s of series){
+    const P=s.pts;if(!P.length)continue;
+    g+=`<path d="${P.map((p,i)=>(i?"L":"M")+x(p[0])+" "+y(p[1])).join("")}" fill="none" style="stroke:${s.color}" stroke-width="2.5" stroke-linejoin="round"/>`;
+    g+=P.map(p=>`<circle cx="${x(p[0])}" cy="${y(p[1])}" r="4.5" style="fill:${s.color}"><title>${esc(p[2])}</title></circle>`).join("");
+  }
+  svg.innerHTML=g;
+}
+function drawChart(){
+  const L=weekly();
+  plot($("chart"),$("chartEmpty"),$("legend"),Object.keys(L).map(t=>({name:t,color:CLR[t],pts:L[t].map((v,w)=>v&&[w,v,`${t}, week ${w}: ${Math.round(v)} kg`]).filter(Boolean)})),0);
+}
+function drawBw(){ // one point per logged session, placed within its week by day
+  const pts=ordered().filter(s=>+s.bw>0).map(s=>[s.week+s.day/6,+s.bw,`Week ${s.week} ${DAYS[s.day]} (${s.date}): ${s.bw} kg`]);
+  plot($("bwChart"),$("bwEmpty"),$("bwLegend"),[{name:"Bodyweight",color:"var(--ink)",pts}],1);
+}
+const chartRO=new ResizeObserver(()=>{drawChart();drawBw()});chartRO.observe($("chart"));chartRO.observe($("bwChart"));
+function renderAll(form){renderMaxes();renderTabs();renderHist();drawChart();drawBw();if(form)renderSheet()}
+const status=t=>$("status").textContent=t;
+function nextOpen(){for(let w=1;w<=8;w++)for(let d=0;d<6;d++)if(!(w===8&&d===4)&&!sessions[key(w,d)])return{w,d};return{w:8,d:5}}
+
+// Storage: this device only (localStorage). Installed home-screen apps keep it; backups guard against loss.
+function localLoad(){try{const j=JSON.parse(localStorage.getItem("pl8-log")||"{}");sessions=j.sessions||{};Object.assign(cfg,j.cfg||{})}catch(e){}}
+function localSave(){try{localStorage.setItem("pl8-log",JSON.stringify({sessions,cfg}));return true}catch(e){return false}}
+async function write(k,doc){sessions[k]=doc;renderAll(false);if(!localSave())throw new Error("phone storage is full or blocked")}
+async function remove(k){delete sessions[k];localSave();renderAll(false)}
+function boot(){sel=nextOpen();renderAll(true);loaded=true}
+function init(){localLoad();boot();status("Saved on this phone.");try{navigator.storage?.persist?.()}catch(e){}}
+
+const bk=t=>$("bkStatus").textContent=t;
+$("exp").addEventListener("click",async()=>{
+  const name="pl-log-backup-"+today()+".json",blob=new Blob([JSON.stringify({app:"pl8-log",v:1,exported:today(),sessions,cfg},null,1)],{type:"application/json"});
+  const file=new File([blob],name,{type:"application/json"});
+  try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:name});bk("Backup shared. Choose Save to Files to keep it.");return}}catch(e){if(e?.name==="AbortError"){bk("Export cancelled.");return}}
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);bk("Backup saved as "+name+".");
+});
+$("imp").addEventListener("change",async e=>{
+  const f=e.target.files?.[0];e.target.value="";if(!f)return;
+  try{
+    const j=JSON.parse(await f.text());
+    if(j?.app!=="pl8-log"||typeof j.sessions!=="object"||!j.sessions)throw new Error("not a PL Log backup");
+    let n=0;
+    for(const[k,v]of Object.entries(j.sessions)){
+      // only accept well-formed session keys and records
+      const m=/^w([1-8])-d([0-5])$/.exec(k);if(!m||typeof v!=="object"||!v||+v.week!==+m[1]||+v.day!==+m[2])continue;
+      if(!sessions[k]||(+v.savedAt||0)>(+sessions[k].savedAt||0)){sessions[k]=v;n++}
+    }
+    if(j.cfg&&typeof j.cfg==="object")for(const c of["bw","ht","age"])if(+j.cfg[c]>0)cfg[c]=+j.cfg[c];
+    if(!localSave())throw new Error("phone storage is full or blocked");
+    dirty=false;renderAll(true);bk(`Restored ${n} session${n===1?"":"s"} from ${f.name}.`);
+  }catch(err){bk("Couldn't restore: "+(err?.message||"unreadable file")+".")}
+});
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+
+$("weeks").addEventListener("click",e=>{const b=e.target.closest("[data-w]");if(!b)return;sel.w=+b.dataset.w;dirty=false;renderTabs();renderSheet()});
+$("days").addEventListener("click",e=>{const b=e.target.closest("[data-d]");if(!b)return;sel.d=+b.dataset.d;dirty=false;renderTabs();renderSheet()});
+document.addEventListener("input",e=>{if(e.target.closest("#sheet,.panel"))dirty=true;if(e.target.dataset.k)updateE1();calc()});
+$("sheet").addEventListener("click",e=>{const b=e.target.closest("[data-add]");if(!b)return;const tb=document.querySelector(`[data-body="${b.dataset.add}"]`);tb.insertAdjacentHTML("beforeend",extraRow(b.dataset.add,tb.rows.length));dirty=true});
+$("save").addEventListener("click",async()=>{
+  if(!lifts(sel.w,sel.d)){status("Week 8 Friday is a rest day; nothing to log.");return}
+  const doc=collect(),k=key(sel.w,sel.d);$("save").disabled=true;status("Saving…");
+  try{
+    await write(k,doc);
+    if(doc.bw!==cfg.bw||doc.ht!==cfg.ht||doc.age!==cfg.age||doc.metMode!==String(cfg.met)){cfg={bw:doc.bw,ht:doc.ht,age:doc.age,met:doc.metMode};if(col)await col.doc("settings").set(cfg);else localSave()}
+    dirty=false;status(`Saved ${DAYS[sel.d]}, week ${sel.w}: ${doc.kcal} kcal.`);$("kcal").classList.remove("flash");void $("kcal").offsetWidth;$("kcal").classList.add("flash");$("del").hidden=false;
+  }catch(e){status(e?.code==="quota_exceeded"?"Storage is full; delete old logs.":"Couldn't save ("+(e?.code||e?.message||"error")+"). Your entries are still on screen.")}
+  $("save").disabled=false;
+});
+$("del").addEventListener("click",async()=>{
+  if(!armed){armed=true;$("del").textContent="Tap again to delete";return}
+  try{await remove(key(sel.w,sel.d));dirty=false;status("Log deleted.");renderSheet()}catch(e){status("Couldn't delete ("+(e?.code||"error")+").")}
+});
+init();
+}
+</script>
+</body>
+</html>
