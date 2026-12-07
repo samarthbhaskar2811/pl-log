@@ -1,7 +1,9 @@
 // Offline support: serve from cache, refresh the cache in the background.
 // Bump VERSION when you change the app so phones pick up the new files.
-const VERSION = "pl-log-v1";
-const CORE = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
+const VERSION = "pl-log-v2";
+const CORE = ["./", "index.html", "diet.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
+// Only the app's own files and Google Fonts are cached; online food searches always go to the network.
+const CACHEABLE = url => url.origin === self.location.origin || /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
@@ -14,7 +16,7 @@ self.addEventListener("activate", e => {
 });
 
 self.addEventListener("fetch", e => {
-  if (e.request.method !== "GET") return;
+  if (e.request.method !== "GET" || !CACHEABLE(new URL(e.request.url))) return;
   e.respondWith(caches.open(VERSION).then(async cache => {
     const hit = await cache.match(e.request, { ignoreSearch: true });
     const net = fetch(e.request).then(res => {

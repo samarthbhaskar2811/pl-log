@@ -80,6 +80,18 @@ main.band{padding-bottom:calc(env(safe-area-inset-bottom) + 32px)}
 .band{padding-left:max(5vw,16px,env(safe-area-inset-left));padding-right:max(5vw,16px,env(safe-area-inset-right))}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 label.btn{display:inline-flex;align-items:center;color:var(--ink)}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar a{min-height:54px;display:grid;place-items:center;font:600 17px Barlow,sans-serif;color:var(--mute);text-decoration:none}
+.tabbar a[aria-current=page]{color:var(--red);box-shadow:inset 0 3px 0 var(--red)}
+body{padding-bottom:calc(58px + env(safe-area-inset-bottom))}
+.dtot{border:1px solid var(--line);border-radius:8px;padding:16px 18px;display:grid;gap:12px}
+.dbig{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}.dbig .f{margin:0}
+.dbl{display:flex;justify-content:space-between;gap:12px;font-size:15px}.dbl b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dtr{height:8px;border-radius:4px;background:var(--zone);overflow:hidden;margin-top:4px}.dtr i{display:block;height:100%;border-radius:4px}
+.dres{display:grid;gap:6px;margin-top:8px}
+.dopt{text-align:left;min-height:52px;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--zone);color:var(--ink);font:16px Barlow,sans-serif;cursor:pointer}
+.dopt small{display:block;color:var(--mute);font-size:13px}
+.dpick{border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin-top:12px}
 pre,.scroll{overflow-x:auto}
 @media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.panel{position:static}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}
@@ -89,6 +101,7 @@ pre,.scroll{overflow-x:auto}
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
+<div id="trainView">
 <header class="band"><div class="wrap">
   <h1>8-week powerlifting log</h1>
   <p>DUP with RPE loading, 6 days a week. Log your sets and session time; maxes and calories are estimated as you go.</p>
@@ -123,7 +136,7 @@ pre,.scroll{overflow-x:auto}
       </div>
       <div class="actions"><button class="btn go" id="save">Save session</button><button class="btn" id="del" hidden>Delete log</button></div>
       <div class="status" id="status">Loading…</div>
-      <p class="note">Calories = MET × your resting burn per hour × hours. Auto effort weights the 2024 Compendium of Physical Activities values by the sets you log: squat and deadlift work 5.0, bench, upper-body and isolation work 3.5. RPE is not used because studies find intensity and closeness to failure change session calories little. With your age, resting burn comes from the revised Harris-Benedict equation instead of the standard 1 kcal/kg/h, which overstates it at higher bodyweights. Lab methods miss some anaerobic energy, so treat this as a rough estimate. It is a rough estimate of total burn, not a measurement; lifting with long rests often lands lower.</p>
+      <p class="note">Calories = MET × your resting burn per hour × hours. Auto effort weights the 2024 Compendium of Physical Activities values by the sets you log: squat and deadlift work 5.0, bench, upper-body and isolation work 3.5. RPE is not used because studies find intensity and closeness to failure change session calories little. With your age, resting burn comes from the revised Harris-Benedict equation instead of the standard 1 kcal/kg/h, which overstates it at higher bodyweights. Lab methods miss some anaerobic energy, so treat this as a rough estimate.</p>
     </aside>
   </div>
 
@@ -140,10 +153,13 @@ pre,.scroll{overflow-x:auto}
   <div class="scroll"><table class="hist stack" id="hist"></table></div>
 
   <h2 style="margin-top:44px">Backup</h2>
-  <p style="margin:8px 0 0;max-width:62ch">Your log is stored only on this phone. Export a backup every week or so and save it to Files or iCloud Drive. Restoring merges a backup into this log; where both have the same session, the newer save wins.</p>
+  <p style="margin:8px 0 0;max-width:62ch">Your training log and diet log are stored only on this phone. Export a backup every week or so and save it to Files or iCloud Drive. Restoring merges a backup into this log; where both have the same session, the newer save wins.</p>
   <div class="actions"><button class="btn" id="exp">Export backup</button><label class="btn" for="imp">Restore from backup</label><input class="vh" type="file" id="imp" accept=".json,application/json"></div>
   <div class="status" id="bkStatus"></div>
 </div></main>
+</div>
+<div id="dietView" hidden></div>
+<nav class="tabbar" aria-label="Sections"><a href="#training" id="navT" aria-current="page">Training</a><a href="#diet" id="navD">Diet</a></nav>
 
 <script>
 {
@@ -341,8 +357,12 @@ function boot(){sel=nextOpen();renderAll(true);loaded=true}
 function init(){localLoad();boot();status("Saved on this phone.");try{navigator.storage?.persist?.()}catch(e){}}
 
 const bk=t=>$("bkStatus").textContent=t;
+const readLS=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},writeLS=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+// Training / Diet tabs, routed on the hash so the app reopens where you left it.
+function route(){const d=location.hash==="#diet";$("trainView").hidden=d;$("dietView").hidden=!d;$("navT").toggleAttribute("aria-current",!d);$("navD").toggleAttribute("aria-current",d);if(d){$("navD").setAttribute("aria-current","page");window.dietRender?.()}else $("navT").setAttribute("aria-current","page");scrollTo(0,0)}
+addEventListener("hashchange",route);
 $("exp").addEventListener("click",async()=>{
-  const name="pl-log-backup-"+today()+".json",blob=new Blob([JSON.stringify({app:"pl8-log",v:1,exported:today(),sessions,cfg},null,1)],{type:"application/json"});
+  const name="pl-log-backup-"+today()+".json",blob=new Blob([JSON.stringify({app:"pl8-log",v:2,exported:today(),sessions,cfg,diet:readLS("pl8-diet",{}),foods:readLS("pl8-foods",[]),dietTgt:readLS("pl8-diet-tgt",{})},null,1)],{type:"application/json"});
   const file=new File([blob],name,{type:"application/json"});
   try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:name});bk("Backup shared. Choose Save to Files to keep it.");return}}catch(e){if(e?.name==="AbortError"){bk("Export cancelled.");return}}
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);bk("Backup saved as "+name+".");
@@ -359,10 +379,16 @@ $("imp").addEventListener("change",async e=>{
       if(!sessions[k]||(+v.savedAt||0)>(+sessions[k].savedAt||0)){sessions[k]=v;n++}
     }
     if(j.cfg&&typeof j.cfg==="object")for(const c of["bw","ht","age"])if(+j.cfg[c]>0)cfg[c]=+j.cfg[c];
+    // diet: union of entries per day by id; saved foods by name; targets only if none set here
+    if(j.diet&&typeof j.diet==="object"){const D=readLS("pl8-diet",{});for(const[dk,list]of Object.entries(j.diet)){if(!/^\d{4}-\d{2}-\d{2}$/.test(dk)||!Array.isArray(list))continue;const cur=D[dk]||[],ids=new Set(cur.map(x=>x.id));for(const x of list)if(x&&typeof x==="object"&&typeof x.n==="string"&&x.id&&["g","k","p","c","f"].every(q=>typeof x[q]==="number"&&isFinite(x[q]))&&!ids.has(x.id)){cur.push(x);n++}if(cur.length)D[dk]=cur}writeLS("pl8-diet",D)}
+    if(Array.isArray(j.foods)){const F=readLS("pl8-foods",[]),names=new Set(F.map(x=>x.n));for(const x of j.foods)if(x&&typeof x.n==="string"&&!names.has(x.n))F.push(x);writeLS("pl8-foods",F.slice(0,200))}
+    if(j.dietTgt&&typeof j.dietTgt==="object"&&!localStorage.getItem("pl8-diet-tgt"))writeLS("pl8-diet-tgt",j.dietTgt);
     if(!localSave())throw new Error("phone storage is full or blocked");
-    dirty=false;renderAll(true);bk(`Restored ${n} session${n===1?"":"s"} from ${f.name}.`);
+    window.dietReload?.();
+    dirty=false;renderAll(true);bk(`Restored ${n} new item${n===1?"":"s"} (sessions and food entries) from ${f.name}.`);
   }catch(err){bk("Couldn't restore: "+(err?.message||"unreadable file")+".")}
 });
+route();
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 
 $("weeks").addEventListener("click",e=>{const b=e.target.closest("[data-w]");if(!b)return;sel.w=+b.dataset.w;dirty=false;renderTabs();renderSheet()});
@@ -386,5 +412,6 @@ $("del").addEventListener("click",async()=>{
 init();
 }
 </script>
+<script src="diet.js"></script>
 </body>
 </html>
