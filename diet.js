@@ -307,6 +307,77 @@ const PER = [
   ["KFC Fries, medium", 299, 7, 37, 14, "medium"],
   ["KFC Fries, large", 404, 9, 50, 19, "large"],
   ["KFC Choco Lava Cake", 343, 6, 34, 21, "cake"],
+  // McDonald's India (Nutritional Info chart, April 2024, West & South; via yourtrainer.in, checked against mcdindia.com)
+  ["McDonald's McAloo Tikki burger", 340, 8.5, 50.3, 11.3, "burger"],
+  ["McDonald's McAloo Tikki double patty", 472, 10.9, 66.5, 17.4, "burger"],
+  ["McDonald's Mexican McAloo Tikki, whole wheat bun", 351, 8, 45.7, 14.2, "burger"],
+  ["McDonald's McVeggie burger", 402, 10.2, 56.5, 13.8, "burger"],
+  ["McDonald's McVeggie double patty", 570, 13.4, 78.1, 21, "burger"],
+  ["McDonald's Veg Surprise burger", 356, 7.7, 45.9, 15.6, "burger"],
+  ["McDonald's Corn & Cheese burger", 512, 15.3, 57, 23.5, "burger"],
+  ["McDonald's Cheese Italian Veg burger", 486, 15.7, 58.1, 19.8, "burger"],
+  ["McDonald's McSpicy Paneer burger", 653, 20.3, 52.3, 39.5, "burger"],
+  ["McDonald's McSpicy Deluxe Paneer burger", 678, 23.5, 53.6, 40.1, "burger"],
+  ["McDonald's Piri Piri McSpicy Paneer burger", 597, 15.1, 53, 35.2, "burger"],
+  ["McDonald's McSpicy Premium Veg burger", 636, 22.7, 43.8, 40.1, "burger"],
+  ["McDonald's Triple Cheese burger, veg", 536, 20.1, 56.6, 23.8, "burger"],
+  ["McDonald's McCheese burger, veg", 645, 14.1, 73.3, 33.6, "burger"],
+  ["McDonald's Veg Maharaja Mac", 833, 24.2, 93.8, 37.9, "burger"],
+  ["McDonald's McEgg burger", 298, 12.2, 32.5, 13, "burger"],
+  ["McDonald's McChicken burger", 401, 15.7, 48, 15.7, "burger"],
+  ["McDonald's McChicken double patty", 568, 24.2, 60.9, 24.7, "burger"],
+  ["McDonald's Chicken Surprise burger", 340, 12.3, 40.5, 14.5, "burger"],
+  ["McDonald's Chicken Kebab burger", 357, 8.6, 47.9, 14, "burger"],
+  ["McDonald's Cheese Italian Chicken burger", 365, 18.2, 38, 14.8, "burger"],
+  ["McDonald's Grilled Chicken & Cheese burger", 447, 20.3, 38.5, 22.9, "burger"],
+  ["McDonald's McSpicy Chicken burger", 452, 21.5, 46.1, 19.4, "burger"],
+  ["McDonald's McSpicy Deluxe Chicken burger", 480, 21.8, 49.4, 20.7, "burger"],
+  ["McDonald's McSpicy Chicken double patty", 670, 35.8, 57.2, 32, "burger"],
+  ["McDonald's McSpicy Deluxe Chicken double patty", 698, 36.1, 60.5, 33.4, "burger"],
+  ["McDonald's McSpicy Premium Chicken burger", 623, 31.7, 41.4, 35.6, "burger"],
+  ["McDonald's Triple Cheese burger, chicken", 469, 25, 37.8, 23.3, "burger"],
+  ["McDonald's McCheese burger, chicken", 814, 26.6, 76.2, 45.3, "burger"],
+  ["McDonald's Chicken Maharaja Mac", 695, 33.9, 55.2, 36.7, "burger"],
+  ["McDonald's Filet-O-Fish", 348, 15.4, 38.9, 14.2, "burger"],
+  ["McDonald's Spicy Paneer Wrap", 727, 21.2, 63.6, 43, "wrap"],
+  ["McDonald's Salad Wrap", 402, 9.7, 50.7, 18.2, "wrap"],
+  ["McDonald's Spicy Chicken Wrap", 567, 23.7, 57.1, 26.9, "wrap"],
+  ["McDonald's McSpicy Fried Chicken", 249, 17.3, 12.7, 14.3, "piece"],
+  ["McDonald's Crispy Fried Chicken", 287, 17.2, 22.4, 14.3, "piece"],
+  ["McDonald's Chicken McNuggets", 42.5, 2.5, 2.6, 2.4, "nugget"],
+  ["McDonald's Piri Piri Chicken Wings", 120.5, 6.5, 7.5, 7.2, "wing"],
+  ["McDonald's Veg Nuggets", 66.5, 1.5, 6, 4, "nugget"],
+  ["McDonald's Veg McMuffin", 309, 10.2, 38.9, 11.8, "muffin"],
+  ["McDonald's Double Cheese McMuffin", 274, 9.6, 29, 12.8, "muffin"],
+  ["McDonald's Spicy Egg McMuffin", 278, 11.5, 31.4, 11.8, "muffin"],
+  ["McDonald's Egg McMuffin", 283, 14.1, 28.1, 12.3, "muffin"],
+  ["McDonald's Sausage McMuffin", 281, 16.3, 28.6, 10.8, "muffin"],
+  ["McDonald's Sausage McMuffin with Egg", 354, 22.5, 28.9, 15.9, "muffin"],
+  ["McDonald's Hotcakes with maple syrup", 433, 8.6, 68, 14, "serving"],
+  ["McDonald's Hash Brown", 140, 1.9, 15.6, 7.3, "hash brown"],
+  ["McDonald's Fries, regular", 225, 3.4, 27.1, 10.4, "regular"],
+  ["McDonald's Fries, medium", 318, 4.8, 38.3, 14.7, "medium"],
+  ["McDonald's Fries, large", 449, 6.8, 54.2, 20.8, "large"],
+  ["McDonald's Classic Cheese Fries", 619, 10.4, 58.2, 36, "serving"],
+  ["McDonald's Salsa Cheese Fries", 560, 10.4, 59.7, 28.7, "serving"],
+  ["McDonald's Pizza McPuff", 228, 5.5, 24.8, 11.4, "McPuff"],
+  ["McDonald's Sweet Corn", 90, 2.9, 15.1, 2, "cup"],
+  ["McDonald's Soft Serve Cone", 100, 2.3, 17.7, 2.2, "cone"],
+  ["McDonald's McSwirl ChocoDip", 175, 3, 23.4, 7.5, "cone"],
+  ["McDonald's McFlurry Oreo, regular", 234, 4.1, 37.6, 7.4, "cup"],
+  ["McDonald's KitKat McFlurry, regular", 210, 3.5, 27.2, 9.6, "cup"],
+  ["McDonald's Hot Fudge Sundae", 122, 2.3, 19.2, 4, "cup"],
+  ["McDonald's Blueberry Cheesecake", 312, 4.6, 39.3, 15.2, "slice"],
+  ["McDonald's Chocolate Express Cake", 366, 6.2, 45.8, 17.6, "slice"],
+  ["McDonald's Coca-Cola, medium", 151, 0, 37.8, 0, "medium"],
+  ["McDonald's Cappuccino, regular", 184, 8.8, 16.7, 10, "cup"],
+  ["McDonald's Latte, regular", 190, 9.1, 17.2, 10.4, "cup"],
+  ["McDonald's Iced Americano", 23, 0.9, 4.6, 0.1, "cup"],
+  ["McDonald's Classic Cold Coffee", 392, 6.1, 54.2, 17.1, "cup"],
+  ["McDonald's Chocolate Shake", 400, 6, 69.8, 11.2, "cup"],
+  ["McDonald's Mango Smoothie", 301, 4, 60.7, 4.6, "cup"],
+  ["McDonald's Lemon Ice Tea", 147, 0.4, 37, 0.2, "cup"],
+  ["McDonald's Hot Chocolate, regular", 297, 7.7, 48.4, 8.8, "cup"],
   // Domino's India (nutritional information sheet, 2022). Medium = 6 slices, regular = 4 slices.
   ["Domino's Margherita, medium, hand tossed", 195, 7, 24.3, 7.7, "slice"],
   ["Domino's Margherita, regular, hand tossed", 688, 24, 88, 26, "pizza"],
@@ -440,7 +511,7 @@ const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); retu
 
 let log = load("pl8-diet", {});        // { "YYYY-MM-DD": [{id,n,g,k,p,c,f}] }
 let mine = load("pl8-foods", []);      // custom and saved online foods, same shape as BASE
-let tgt = load("pl8-diet-tgt", {});    // { kcal, pro }
+let tgt = load("pl8-diet-tgt", {});    // { kcal, pro, carb }; fat is whatever calories are left
 let day = today(), pick = null, unit = "g";
 
 // Maintenance: revised Harris-Benedict (men) × 1.55 for 6 training days a week.
@@ -470,12 +541,18 @@ root.innerHTML = `
   <div class="two" style="max-width:420px;margin-top:10px">
     <label>Calories (kcal)<input id="tK" type="number" inputmode="numeric" min="0" step="50"></label>
     <label>Protein (g)<input id="tP" type="number" inputmode="numeric" min="0" step="5"></label>
+    <label>Carbs, max (g)<input id="tC" type="number" inputmode="numeric" min="0" step="5"></label>
+    <label>Fat (g)<input id="tF" type="number" disabled></label>
   </div>
   <p class="note" id="tNote"></p>
 </div></main>`;
 
-function defaults() { const bw = body().bw; return { kcal: maint(), pro: Math.round(bw * 2) } }
-function targets() { const d = defaults(); return { kcal: +tgt.kcal || d.kcal, pro: +tgt.pro || d.pro } }
+// Cutting plan: 1600 kcal, high protein, low carb; fat fills the remaining calories.
+function defaults() { return { kcal: 1600, pro: 180, carb: 40 } }
+function targets() {
+  const d = defaults(), t = { kcal: +tgt.kcal || d.kcal, pro: +tgt.pro || d.pro, carb: +tgt.carb || d.carb };
+  t.fat = Math.max(0, Math.round((t.kcal - 4 * t.pro - 4 * t.carb) / 9)); return t;
+}
 
 function totals(list) { return list.reduce((a, e) => ({ k: a.k + e.k, p: a.p + e.p, c: a.c + e.c, f: a.f + e.f }), { k: 0, p: 0, c: 0, f: 0 }) }
 function bar(label, val, goal, unitTxt, color) {
@@ -486,7 +563,7 @@ function renderTotals() {
   const t = totals(log[day] || []), g = targets(), kc = t.k || 1;
   $("dTot").innerHTML = `<div class="dbig"><span class="kcal" style="font-size:clamp(48px,8vw,72px)">${Math.round(t.k)}<small>kcal</small></span><span class="f">${t.k >= g.kcal ? "Target reached" : Math.round(g.kcal - t.k) + " kcal left of " + g.kcal}</span></div>` +
     bar("Calories", t.k, g.kcal, "kcal", "var(--red)") + bar("Protein", t.p, g.pro, "g", "var(--blue)") +
-    bar("Carbs", t.c, 0, `g · ${Math.round(t.c * 4 / kc * 100)}% of kcal`, "var(--mute)") + bar("Fat", t.f, 0, `g · ${Math.round(t.f * 9 / kc * 100)}% of kcal`, "var(--mute)");
+    bar(t.c > g.carb ? "Carbs: over limit" : "Carbs (limit)", t.c, g.carb, `g · ${Math.round(t.c * 4 / kc * 100)}% of kcal`, t.c > g.carb ? "var(--red)" : "var(--mute)") + bar("Fat", t.f, g.fat, `g · ${Math.round(t.f * 9 / kc * 100)}% of kcal`, "var(--mute)");
 }
 function renderList() {
   const L = log[day] || [];
@@ -496,8 +573,8 @@ function renderList() {
 }
 function renderTargets() {
   const d = defaults(), b = body();
-  $("tK").placeholder = d.kcal; $("tP").placeholder = d.pro; $("tK").value = tgt.kcal || ""; $("tP").value = tgt.pro || "";
-  $("tNote").textContent = `Defaults come from your training profile (${b.bw} kg, ${b.ht} cm, age ${b.age}). Calories: maintenance from the revised Harris-Benedict equation × 1.55 for six training days a week; your program says to eat at least maintenance during this block. Protein: 2.0 g/kg, inside the program's 1.6–2.2 g/kg range (${Math.round(b.bw * 1.6)}–${Math.round(b.bw * 2.2)} g). Leave a box empty to use the default.`;
+  $("tK").placeholder = d.kcal; $("tP").placeholder = d.pro; $("tC").placeholder = d.carb; $("tK").value = tgt.kcal || ""; $("tP").value = tgt.pro || ""; $("tC").value = tgt.carb || ""; $("tF").value = targets().fat;
+  $("tNote").textContent = `Your plan: 1600 kcal, high protein, high fat, low carb. Defaults are 180 g protein (45% of calories), carbs capped at 40 g (10%), and fat filling the rest (about 80 g, 45%). Fat is worked out from the other three. For reference, your estimated maintenance is about ${maint()} kcal (revised Harris-Benedict × 1.55 at ${b.bw} kg, ${b.ht} cm, age ${b.age}), so 1600 kcal is a deficit of about ${maint() - 1600} kcal a day. Leave a box empty to use the default.`;
 }
 function render() { $("dDay").value = day; renderTotals(); renderList(); renderTargets() }
 
@@ -576,7 +653,7 @@ $("dRes").addEventListener("click", e => { const b = e.target.closest("[data-i]"
 root.addEventListener("input", e => { if (e.target.id === "pAmt") preview() });
 root.addEventListener("change", e => {
   if (e.target.id === "pUnit") { const a = num($("pAmt").value); $("pAmt").value = e.target.value === "g" ? r1(a * pick.sg) : r1(a / pick.sg) || 1; preview() }
-  if (e.target.id === "tK" || e.target.id === "tP") { tgt = { kcal: num($("tK").value, 15000) || null, pro: num($("tP").value, 1000) || null }; store("pl8-diet-tgt", tgt); renderTotals() }
+  if (["tK", "tP", "tC"].includes(e.target.id)) { tgt = { kcal: num($("tK").value, 15000) || null, pro: num($("tP").value, 1000) || null, carb: num($("tC").value, 1000) || null }; store("pl8-diet-tgt", tgt); $("tF").value = targets().fat; renderTotals() }
 });
 root.addEventListener("click", e => {
   const id = e.target.id;
