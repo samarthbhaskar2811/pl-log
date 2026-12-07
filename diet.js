@@ -221,8 +221,214 @@ const BASE = [
   ["Sports drink", 26, 0, 6.4, 0, "bottle", 500, 1],
   ["Energy drink", 45, 0, 11, 0, "can", 250, 1],
   ["Wine, red", 85, 0.1, 2.6, 0, "glass", 150, 1],
-  ["Spirits (whisky, vodka, rum)", 231, 0, 0, 0, "shot", 30, 1]
+  ["Spirits (whisky, vodka, rum)", 231, 0, 0, 0, "shot", 30, 1],
+  // Nando's (Australia, nandos.com.au, per 100 g derived from the listed serve weight)
+  ["Nando's PERi-PERi chicken, half", 155, 23.5, 0.2, 6.7, "half chicken", 460],
+  ["Nando's PERi-PERi chicken, quarter", 155, 23.5, 0.2, 6.7, "quarter (approx.)", 230],
+  ["Nando's PERi-PERi chicken, whole", 155, 23.4, 0.2, 6.7, "whole chicken", 889],
+  ["Nando's grilled chicken tenders", 138, 24.8, 0.4, 4.1, "4 tenders", 160],
+  ["Nando's Supremo chicken wrap", 195, 12.6, 15.8, 8.7, "wrap", 332],
+  ["Nando's PERi-PERi chips", 233, 3.9, 31.9, 9.3, "regular", 140],
+  // Indian meat, fish and egg dishes (typical recipes; treat as estimates)
+  ["Chicken tikka masala", 160, 13, 6, 9.5, "bowl", 250],
+  ["Kadai chicken", 165, 15, 5, 9.5, "bowl", 250],
+  ["Chicken korma", 190, 13, 6, 13, "bowl", 250],
+  ["Chicken chettinad", 170, 15, 5, 10, "bowl", 250],
+  ["Chicken do pyaza", 150, 13, 6, 8, "bowl", 250],
+  ["Chicken saagwala", 135, 13, 4, 7.5, "bowl", 250],
+  ["Chicken 65", 260, 20, 10, 15.5, "plate", 150],
+  ["Chilli chicken, dry", 230, 17, 12, 13, "plate", 200],
+  ["Chicken manchurian, gravy", 180, 12, 10, 10, "bowl", 250],
+  ["Chicken lollipop", 260, 17, 12, 16, "piece", 45],
+  ["Chicken malai tikka", 190, 22, 3, 10, "piece", 30],
+  ["Chicken reshmi kebab", 180, 21, 3, 9.5, "piece", 35],
+  ["Chicken seekh kebab", 210, 18, 4, 13.5, "kebab", 45],
+  ["Mutton seekh kebab", 250, 17, 4, 18.5, "kebab", 45],
+  ["Galouti kebab", 270, 16, 6, 20, "piece", 40],
+  ["Tangdi kebab", 190, 23, 3, 9.5, "leg", 110],
+  ["Chicken kathi roll", 230, 12, 25, 9, "roll", 200],
+  ["Egg roll", 230, 9, 26, 10, "roll", 150],
+  ["Chicken momos, fried", 260, 9, 26, 13, "momo", 30],
+  ["Chicken fried rice", 170, 7, 24, 5, "plate", 300],
+  ["Egg biryani", 160, 6, 22, 5.5, "plate", 300],
+  ["Mutton biryani", 185, 9, 21, 7.5, "plate", 300],
+  ["Mutton rogan josh", 170, 14, 4, 11, "bowl", 250],
+  ["Mutton korma", 210, 14, 5, 15, "bowl", 250],
+  ["Laal maas", 200, 15, 3, 14, "bowl", 250],
+  ["Mutton keema", 200, 15, 5, 13.5, "bowl", 200],
+  ["Keema matar", 175, 13, 8, 10, "bowl", 200],
+  ["Nihari", 170, 14, 3, 11.5, "bowl", 250],
+  ["Haleem", 160, 10, 14, 7, "bowl", 250],
+  ["Pork vindaloo", 190, 15, 5, 12.5, "bowl", 250],
+  ["Goan fish curry, coconut", 130, 11, 4, 8, "bowl", 250],
+  ["Prawn curry", 130, 12, 5, 7, "bowl", 250],
+  ["Fish fry, masala / rava", 220, 20, 8, 12, "piece", 100],
+  ["Amritsari fish", 240, 18, 12, 13.5, "piece", 60],
+  ["Fish tikka", 150, 22, 3, 5.5, "piece", 40],
+  ["Tandoori prawns", 130, 22, 3, 3.5, "portion", 150]
 ].map(a => ({ n: a[0], k: a[1], p: a[2], c: a[3], f: a[4], sl: a[5], sg: a[6], ml: !!a[7], src: "USDA" }));
+// Chain menu items, per item as served: [name, kcal, protein, carbs, fat, unit].
+// Stored ×100 so the per-100 maths above works with "1 unit" = 1 g.
+const PER = [
+  // KFC India (KFC Nutrition & Allergen booklet V6, March 2026, via yourtrainer.in)
+  ["KFC Hot & Crispy chicken", 320, 19, 16, 20, "piece"],
+  ["KFC Hot & Crispy leg piece", 288, 18, 17, 17, "piece"],
+  ["KFC Peri Peri leg piece", 299, 18, 19, 17, "piece"],
+  ["KFC Smoky Grilled chicken", 171, 21, 8, 6, "piece"],
+  ["KFC Grilled leg piece", 338, 34, 15, 17, "piece"],
+  ["KFC Hot Wings", 125, 5.5, 8, 8, "wing"],
+  ["KFC Boneless Strips", 117, 9, 7, 7, "strip"],
+  ["KFC Peri Peri Strips", 135, 8.5, 9, 8, "strip"],
+  ["KFC Zinger fillet", 359, 18, 34, 18, "fillet"],
+  ["KFC Popcorn chicken, regular", 306, 17, 21, 18, "regular"],
+  ["KFC Popcorn chicken, medium", 476, 27, 32, 28, "medium"],
+  ["KFC Popcorn chicken, large", 646, 36, 44, 38, "large"],
+  ["KFC Classic Zinger burger", 612, 27, 63, 29, "burger"],
+  ["KFC Spicy Zinger burger", 439, 28, 47, 16, "burger"],
+  ["KFC Zinger Pro burger", 529, 29, 41, 29, "burger"],
+  ["KFC Classic Chicken Krisper burger", 405, 17, 47, 17, "burger"],
+  ["KFC Spicy Chicken Krisper burger", 342, 17, 49, 8, "burger"],
+  ["KFC Chicken Longer burger", 356, 12, 37, 18, "burger"],
+  ["KFC Egg burger", 281, 13, 31, 12, "burger"],
+  ["KFC Loaded Egg burger", 497, 32, 46, 23, "burger"],
+  ["KFC Veg Zinger burger", 619, 14, 83, 25, "burger"],
+  ["KFC Paneer Zinger burger", 643, 24, 56, 37, "burger"],
+  ["KFC Double Down", 590, 38, 34, 34, "burger"],
+  ["KFC Chicken Shawarma", 452, 17, 51, 25, "roll"],
+  ["KFC Classic Chicken Roll", 461, 14, 57, 20, "roll"],
+  ["KFC Double Chicken Roll", 526, 23, 51, 27, "roll"],
+  ["KFC Veg Roll", 447, 8, 55, 22, "roll"],
+  ["KFC Chizza", 473, 36, 29, 23, "chizza"],
+  ["KFC Classic Chicken Rice Bowl", 547, 36, 61, 18, "bowl"],
+  ["KFC Smoky Chicken Rice Bowl", 418, 24, 65, 8, "bowl"],
+  ["KFC Popcorn Chicken Rice Bowl", 615, 24, 88, 19, "bowl"],
+  ["KFC Veg Rice Bowl", 418, 9, 76, 9, "bowl"],
+  ["KFC Fries, regular", 224, 5, 28, 11, "regular"],
+  ["KFC Fries, medium", 299, 7, 37, 14, "medium"],
+  ["KFC Fries, large", 404, 9, 50, 19, "large"],
+  ["KFC Choco Lava Cake", 343, 6, 34, 21, "cake"],
+  // Domino's India (nutritional information sheet, 2022). Medium = 6 slices, regular = 4 slices.
+  ["Domino's Margherita, medium, hand tossed", 195, 7, 24.3, 7.7, "slice"],
+  ["Domino's Margherita, regular, hand tossed", 688, 24, 88, 26, "pizza"],
+  ["Domino's Margherita, medium, cheese burst", 258, 9.3, 29.7, 11, "slice"],
+  ["Domino's Cheese n Corn, medium, hand tossed", 200, 7.3, 25.3, 7.7, "slice"],
+  ["Domino's Cheese n Corn, regular, hand tossed", 709, 24, 92, 26, "pizza"],
+  ["Domino's Cheese n Corn, medium, cheese burst", 263, 9.3, 30.7, 11, "slice"],
+  ["Domino's Cheese n Tomato, medium, hand tossed", 197, 7, 24.7, 7.7, "slice"],
+  ["Domino's Cheese n Tomato, regular, hand tossed", 695, 24, 89, 26, "pizza"],
+  ["Domino's Cheese n Tomato, medium, cheese burst", 260, 9.3, 30.3, 11, "slice"],
+  ["Domino's Moroccan Spice Pasta Pizza (veg), medium, hand tossed", 255, 5.7, 26.7, 14.3, "slice"],
+  ["Domino's Moroccan Spice Pasta Pizza (veg), regular, hand tossed", 899, 20, 95, 49, "pizza"],
+  ["Domino's Moroccan Spice Pasta Pizza (veg), medium, cheese burst", 318, 8, 32, 17.7, "slice"],
+  ["Domino's Achari Do Pyaza, medium, hand tossed", 215, 7.3, 25, 9.3, "slice"],
+  ["Domino's Achari Do Pyaza, regular, hand tossed", 735, 24, 89, 31, "pizza"],
+  ["Domino's Achari Do Pyaza, medium, cheese burst", 278, 9.7, 30.3, 12.7, "slice"],
+  ["Domino's Fresh Veggie, medium, hand tossed", 199, 7.3, 25, 7.7, "slice"],
+  ["Domino's Fresh Veggie, regular, hand tossed", 701, 25, 90, 26, "pizza"],
+  ["Domino's Fresh Veggie, medium, cheese burst", 262, 9.7, 30.3, 11, "slice"],
+  ["Domino's Double Cheese Margherita, medium, hand tossed", 205, 8, 24.3, 8.3, "slice"],
+  ["Domino's Double Cheese Margherita, regular, hand tossed", 735, 28, 89, 29, "pizza"],
+  ["Domino's Double Cheese Margherita, medium, cheese burst", 266, 9.7, 31.3, 11, "slice"],
+  ["Domino's Farmhouse, medium, hand tossed", 206, 7.7, 25.3, 8, "slice"],
+  ["Domino's Farmhouse, regular, hand tossed", 727, 25, 92, 28, "pizza"],
+  ["Domino's Farmhouse, medium, cheese burst", 269, 9.7, 30.7, 11.7, "slice"],
+  ["Domino's Mexican Green Wave, medium, hand tossed", 201, 7.3, 25.3, 7.7, "slice"],
+  ["Domino's Mexican Green Wave, regular, hand tossed", 707, 25, 91, 26, "pizza"],
+  ["Domino's Mexican Green Wave, medium, cheese burst", 263, 9.7, 30.7, 11, "slice"],
+  ["Domino's Veggie Paradise, medium, hand tossed", 203, 7.3, 25.3, 8, "slice"],
+  ["Domino's Veggie Paradise, regular, hand tossed", 715, 24, 91, 28, "pizza"],
+  ["Domino's Veggie Paradise, medium, cheese burst", 266, 9.7, 30.7, 11.7, "slice"],
+  ["Domino's Peppy Paneer, medium, hand tossed", 240, 10, 25, 11, "slice"],
+  ["Domino's Peppy Paneer, regular, hand tossed", 857, 34, 91, 39, "pizza"],
+  ["Domino's Peppy Paneer, medium, cheese burst", 303, 12, 30.7, 14.3, "slice"],
+  ["Domino's Creamy Tomato Pasta Pizza (veg), medium, hand tossed", 228, 5.7, 27.7, 10.7, "slice"],
+  ["Domino's Creamy Tomato Pasta Pizza (veg), medium, cheese burst", 291, 8, 33, 14.3, "slice"],
+  ["Domino's Deluxe Veggie, medium, hand tossed", 235, 9.3, 26, 10.3, "slice"],
+  ["Domino's Deluxe Veggie, regular, hand tossed", 830, 31, 94, 36, "pizza"],
+  ["Domino's Deluxe Veggie, medium, cheese burst", 297, 11.7, 31.3, 13.7, "slice"],
+  ["Domino's Veg Extravaganza, medium, hand tossed", 232, 9.3, 26.3, 9.7, "slice"],
+  ["Domino's Veg Extravaganza, regular, hand tossed", 789, 29, 95, 32, "pizza"],
+  ["Domino's Veg Extravaganza, medium, cheese burst", 296, 11.7, 31.7, 13.3, "slice"],
+  ["Domino's Indi Tandoori Paneer, medium, hand tossed", 269, 8.7, 26.7, 14, "slice"],
+  ["Domino's Indi Tandoori Paneer, regular, hand tossed", 952, 30, 97, 49, "pizza"],
+  ["Domino's Indi Tandoori Paneer, medium, cheese burst", 331, 11, 32, 17.3, "slice"],
+  ["Domino's Paneer Makhani, medium, hand tossed", 268, 10.3, 25.3, 13.7, "slice"],
+  ["Domino's Paneer Makhani, regular, hand tossed", 983, 38, 93, 51, "pizza"],
+  ["Domino's Paneer Makhani, medium, cheese burst", 330, 12.7, 30.7, 17, "slice"],
+  ["Domino's 5 Pepper, medium, hand tossed", 200, 7.3, 25, 7.7, "slice"],
+  ["Domino's 5 Pepper, regular, hand tossed", 703, 24, 90, 26, "pizza"],
+  ["Domino's 5 Pepper, medium, cheese burst", 263, 9.7, 30.3, 11, "slice"],
+  ["Domino's Unthinkable Pizza, medium, hand tossed", 240, 9.3, 26.3, 10.7, "slice"],
+  ["Domino's Unthinkable Pizza, regular, hand tossed", 842, 31, 95, 37, "pizza"],
+  ["Domino's Unthinkable Pizza, medium, cheese burst", 302, 11.7, 31.7, 14, "slice"],
+  ["Domino's Kadhai Paneer, medium, hand tossed", 261, 10, 25.7, 13, "slice"],
+  ["Domino's Kadhai Paneer, regular, hand tossed", 851, 30, 92, 40, "pizza"],
+  ["Domino's Kadhai Paneer, medium, cheese burst", 324, 12.3, 31.3, 16.3, "slice"],
+  ["Domino's 4 Cheese Pizza, medium, hand tossed", 212, 8.7, 24, 8.7, "slice"],
+  ["Domino's 4 Cheese Pizza, regular, hand tossed", 739, 30, 87, 29, "pizza"],
+  ["Domino's Cheese Dominator, medium, hand tossed", 216, 10, 24, 9, "slice"],
+  ["Domino's Cheese Dominator, regular, hand tossed", 817, 38, 88, 34, "pizza"],
+  ["Domino's Chicken Sausage, medium, hand tossed", 218, 8.7, 25.3, 9, "slice"],
+  ["Domino's Chicken Sausage, regular, hand tossed", 767, 29, 91, 31, "pizza"],
+  ["Domino's Chicken Sausage, medium, cheese burst", 281, 11, 30.7, 12.3, "slice"],
+  ["Domino's Keema Do Pyaza, medium, hand tossed", 215, 8.3, 25.3, 8.7, "slice"],
+  ["Domino's Keema Do Pyaza, regular, hand tossed", 737, 27, 90, 29, "pizza"],
+  ["Domino's Keema Do Pyaza, medium, cheese burst", 278, 10.7, 31, 12, "slice"],
+  ["Domino's Pepper Barbeque Chicken, medium, hand tossed", 211, 9, 25, 8, "slice"],
+  ["Domino's Pepper Barbeque Chicken, regular, hand tossed", 738, 30, 90, 28, "pizza"],
+  ["Domino's Pepper Barbeque Chicken, medium, cheese burst", 273, 11.3, 30.3, 11.7, "slice"],
+  ["Domino's Moroccan Spice Pasta Pizza (non-veg), medium, hand tossed", 268, 8.3, 26.7, 14.3, "slice"],
+  ["Domino's Moroccan Spice Pasta Pizza (non-veg), regular, hand tossed", 940, 20, 96, 49, "pizza"],
+  ["Domino's Moroccan Spice Pasta Pizza (non-veg), medium, cheese burst", 331, 10.7, 32.3, 18, "slice"],
+  ["Domino's Pepper BBQ Chicken & Onion, medium, hand tossed", 213, 9.3, 25.3, 8, "slice"],
+  ["Domino's Pepper BBQ Chicken & Onion, regular, hand tossed", 746, 31, 91, 28, "pizza"],
+  ["Domino's Pepper BBQ Chicken & Onion, medium, cheese burst", 276, 11.7, 30.7, 11.7, "slice"],
+  ["Domino's Creamy Tomato Pasta Pizza (non-veg), medium, hand tossed", 231, 6.7, 27.7, 10.7, "slice"],
+  ["Domino's Creamy Tomato Pasta Pizza (non-veg), regular, hand tossed", 869, 27, 100, 41, "pizza"],
+  ["Domino's Creamy Tomato Pasta Pizza (non-veg), medium, cheese burst", 294, 9, 33, 14, "slice"],
+  ["Domino's Chicken Fiesta, medium, hand tossed", 211, 9.7, 24.7, 8, "slice"],
+  ["Domino's Chicken Fiesta, regular, hand tossed", 730, 30, 89, 27, "pizza"],
+  ["Domino's Chicken Fiesta, medium, cheese burst", 274, 12, 30.3, 11.3, "slice"],
+  ["Domino's Chicken Golden Delight, medium, hand tossed", 229, 9.7, 25.7, 9.3, "slice"],
+  ["Domino's Chicken Golden Delight, regular, hand tossed", 733, 31, 91, 27, "pizza"],
+  ["Domino's Chicken Golden Delight, medium, cheese burst", 292, 12.7, 31, 12.7, "slice"],
+  ["Domino's Chicken Dominator, medium, hand tossed", 243, 12, 25.7, 9.7, "slice"],
+  ["Domino's Chicken Dominator, regular, hand tossed", 801, 38, 91, 32, "pizza"],
+  ["Domino's Chicken Dominator, medium, cheese burst", 305, 12.3, 31.3, 13, "slice"],
+  ["Domino's Non-veg Supreme, medium, hand tossed", 226, 10.7, 25.3, 8.7, "slice"],
+  ["Domino's Non-veg Supreme, regular, hand tossed", 773, 33, 91, 30, "pizza"],
+  ["Domino's Non-veg Supreme, medium, cheese burst", 289, 13, 31, 12.3, "slice"],
+  ["Domino's Chicken Pepperoni, medium, hand tossed", 220, 10.3, 24.7, 9.7, "slice"],
+  ["Domino's Chicken Pepperoni, regular, hand tossed", 753, 32, 89, 32, "pizza"],
+  ["Domino's Chicken Pepperoni, medium, cheese burst", 283, 12.7, 30.3, 13.3, "slice"],
+  ["Domino's Indi Chicken Tikka, medium, hand tossed", 246, 9.7, 25.7, 11.3, "slice"],
+  ["Domino's Indi Chicken Tikka, regular, hand tossed", 859, 33, 93, 39, "pizza"],
+  ["Domino's Indi Chicken Tikka, medium, cheese burst", 265, 8.7, 29, 12.3, "slice"],
+  ["Domino's Garlic Breadsticks", 144, 2.5, 17, 7, "stick"],
+  ["Domino's Stuffed Garlic Bread", 144, 4.5, 21.5, 9.5, "piece"],
+  ["Domino's Paneer Tikka Stuffed Garlic Bread", 215, 5, 22, 11.5, "piece"],
+  ["Domino's Chicken Pepperoni Stuffed Garlic Bread", 187, 5, 21, 9.5, "piece"],
+  ["Domino's Taco Mexicana, veg", 248, 4.5, 29.5, 12.5, "taco"],
+  ["Domino's Taco Mexicana, non-veg", 219, 4.5, 28.5, 9.5, "taco"],
+  ["Domino's Roasted Chicken Wings, peri-peri", 412, 21, 52, 13, "serving"],
+  ["Domino's Roasted Chicken Wings, hot sauce", 439, 21, 59, 13, "serving"],
+  ["Domino's Chicken Meatballs, peri-peri", 205, 18, 14, 9, "serving"],
+  ["Domino's Boneless Chicken Wings, peri-peri", 253, 23, 18, 10, "serving"],
+  ["Domino's Potato Cheese Shots", 144, 3, 16, 6, "serving"],
+  ["Domino's Zingy Parcel, veg", 230, 6, 24, 12, "parcel"],
+  ["Domino's Zingy Parcel, non-veg", 208, 5, 24, 10, "parcel"],
+  ["Domino's Choco Lava Cake", 327, 6, 47, 13, "cake"],
+  ["Domino's Brownie Fantasy", 372, 5, 53, 16, "serving"],
+  ["Domino's Creamy Tomato Pasta, veg", 440, 7, 54, 22, "bowl"],
+  ["Domino's Creamy Tomato Pasta, non-veg", 467, 11, 55, 23, "bowl"],
+  ["Domino's Tikka Masala Pasta, veg", 501, 11, 57, 25, "bowl"],
+  ["Domino's Tikka Masala Pasta, non-veg", 453, 14, 55, 20, "bowl"],
+  ["Domino's Cheesy Jalapeno Pasta, veg", 523, 8, 50, 32, "bowl"],
+  ["Domino's Cheesy Jalapeno Pasta, non-veg", 549, 12, 50, 33, "bowl"],
+  ["Domino's Burger Pizza, classic veg", 356, 12, 37, 18, "burger"],
+  ["Domino's Burger Pizza, premium veg", 455, 18, 38, 26, "burger"],
+  ["Domino's Burger Pizza, classic non-veg", 390, 19, 38, 18, "burger"]
+].map(a => ({ n: a[0], k: a[1] * 100, p: a[2] * 100, c: a[3] * 100, f: a[4] * 100, sl: a[5], sg: 1, u: a[5], src: "chain" }));
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -285,7 +491,7 @@ function renderTotals() {
 function renderList() {
   const L = log[day] || [];
   $("dDayLbl").textContent = day === today() ? "today" : day;
-  $("dList").innerHTML = L.length ? `<table class="hist"><thead><tr><th>Food</th><th class="r">Amount</th><th class="r">kcal</th><th class="r">P</th><th class="r">C</th><th class="r">F</th><th></th></tr></thead><tbody>${L.map(e => `<tr><td>${esc(e.n)}</td><td class="r">${r1(e.g)} ${e.ml ? "ml" : "g"}</td><td class="r">${Math.round(e.k)}</td><td class="r">${r1(e.p)}</td><td class="r">${r1(e.c)}</td><td class="r">${r1(e.f)}</td><td class="r"><button class="btn add" data-rm="${esc(e.id)}" aria-label="Remove ${esc(e.n)}">✕</button></td></tr>`).join("")}</tbody></table>`
+  $("dList").innerHTML = L.length ? `<table class="hist"><thead><tr><th>Food</th><th class="r">Amount</th><th class="r">kcal</th><th class="r">P</th><th class="r">C</th><th class="r">F</th><th></th></tr></thead><tbody>${L.map(e => `<tr><td>${esc(e.n)}</td><td class="r">${esc(amount(e.g, e))}</td><td class="r">${Math.round(e.k)}</td><td class="r">${r1(e.p)}</td><td class="r">${r1(e.c)}</td><td class="r">${r1(e.f)}</td><td class="r"><button class="btn add" data-rm="${esc(e.id)}" aria-label="Remove ${esc(e.n)}">✕</button></td></tr>`).join("")}</tbody></table>`
     : `<p style="color:var(--mute)">Nothing logged for this day yet.</p>`;
 }
 function renderTargets() {
@@ -299,26 +505,27 @@ function render() { $("dDay").value = day; renderTotals(); renderList(); renderT
 function search(q) {
   const w = q.toLowerCase().split(/\s+/).filter(Boolean);
   if (!w.length) return [];
-  return mine.concat(BASE).filter(f => w.every(x => f.n.toLowerCase().includes(x))).slice(0, 12);
+  return mine.concat(BASE, PER).filter(f => w.every(x => f.n.toLowerCase().includes(x))).slice(0, 12);
 }
 function showResults(list, online) {
-  $("dRes").innerHTML = list.map((f, i) => `<button class="dopt" data-i="${i}"><span>${esc(f.n)}</span><small>${Math.round(f.k)} kcal · P ${r1(f.p)} · C ${r1(f.c)} · F ${r1(f.f)} per 100 ${f.ml ? "ml" : "g"}${online ? " · Open Food Facts" : f.src === "you" ? " · yours" : ""}</small></button>`).join("");
+  $("dRes").innerHTML = list.map((f, i) => `<button class="dopt" data-i="${i}"><span>${esc(f.n)}</span><small>${f.u ? `${Math.round(f.k / 100)} kcal · P ${r1(f.p / 100)} · C ${r1(f.c / 100)} · F ${r1(f.f / 100)} per ${f.u}` : `${Math.round(f.k)} kcal · P ${r1(f.p)} · C ${r1(f.c)} · F ${r1(f.f)} per 100 ${f.ml ? "ml" : "g"}`}${online ? " · Open Food Facts" : f.src === "you" ? " · yours" : ""}</small></button>`).join("");
   $("dRes")._list = list;
 }
 function choose(f) {
   pick = f; unit = f.sg ? "s" : "g"; $("dRes").innerHTML = ""; $("dQ").value = "";
   $("dPick").innerHTML = `<div class="dpick"><h3>${esc(f.n)}</h3>
     <div class="two" style="margin-top:10px"><label>Amount<input id="pAmt" type="number" inputmode="decimal" min="0" step="0.5" value="${f.sg ? 1 : 100}"></label>
-    <label>Unit<select id="pUnit">${f.sg ? `<option value="s">${esc(f.sl || "serving")} (${r1(f.sg)} ${f.ml ? "ml" : "g"})</option>` : ""}<option value="g">${f.ml ? "ml" : "grams"}</option></select></label></div>
+    <label>Unit<select id="pUnit">${f.sg ? `<option value="s">${esc(f.sl || "serving")}${f.u ? "" : ` (${r1(f.sg)} ${f.ml ? "ml" : "g"})`}</option>` : ""}${f.u ? "" : `<option value="g">${f.ml ? "ml" : "grams"}</option>`}</select></label></div>
     <p class="f" id="pPrev" style="margin:10px 0 0"></p>
     <div class="actions"><button class="btn go" id="pAdd">Add to ${day === today() ? "today" : day}</button><button class="btn" id="pX">Cancel</button></div></div>`;
   preview(); $("pAmt").focus();
 }
+const amount = (g, f) => f.u ? `${r1(g)} × ${f.u}` : `${r1(g)} ${f.ml ? "ml" : "g"}`;
 function grams() { const a = num($("pAmt").value); return $("pUnit").value === "s" ? a * pick.sg : a }
-function preview() { const g = grams(), m = g / 100; $("pPrev").textContent = `${r1(g)} ${pick.ml ? "ml" : "g"}: ${Math.round(pick.k * m)} kcal · protein ${r1(pick.p * m)} g · carbs ${r1(pick.c * m)} g · fat ${r1(pick.f * m)} g` }
+function preview() { const g = grams(), m = g / 100; $("pPrev").textContent = `${amount(g, pick)}: ${Math.round(pick.k * m)} kcal · protein ${r1(pick.p * m)} g · carbs ${r1(pick.c * m)} g · fat ${r1(pick.f * m)} g` }
 function addPicked() {
   const g = grams(); if (!(g > 0)) { msg("Enter an amount above zero."); return }
-  const m = g / 100, e = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), n: pick.n, g, ml: pick.ml, k: pick.k * m, p: pick.p * m, c: pick.c * m, f: pick.f * m };
+  const m = g / 100, e = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), n: pick.n, g, ml: pick.ml, u: pick.u, k: pick.k * m, p: pick.p * m, c: pick.c * m, f: pick.f * m };
   (log[day] ??= []).push(e);
   if (pick.src === "OFF" && !mine.some(x => x.n === pick.n)) { mine.unshift({ ...pick, src: "you" }); mine = mine.slice(0, 200); store("pl8-foods", mine) }
   if (!store("pl8-diet", log)) msg("Phone storage is full; this entry may not be kept."); else msg(`Added ${pick.n}.`);
