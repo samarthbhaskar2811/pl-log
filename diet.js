@@ -634,6 +634,7 @@ root.innerHTML = `
 <header class="band"><div class="wrap">
   <h1>Diet</h1>
   <p>Add what you eat; calories and macros are worked out from the food database.</p>
+  <p style="font-size:13px;opacity:.7;margin-top:4px">Diet version 10 · shows workout calories</p>
   <div class="two" style="margin-top:16px;max-width:420px"><label style="color:inherit">Day<input id="dDay" type="date"></label></div>
 </div></header>
 <main class="band"><div class="wrap">
