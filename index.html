@@ -166,24 +166,24 @@ pre,.scroll{overflow-x:auto}
 const WEEKS=8, DAYS=["Mon","Tue","Wed","Thu","Fri","Sat"];
 const PHASE=w=>w<=2?"Re-entry":w<=5?"Accumulation":w<=7?"Intensification":"Taper + test";
 const LIFT={
-  sq1:{n:"Competition squat",t:"Squat",rx:["4×4 @6–7","4×4 @7","5×4 @7–8","1×3 @8 → 4×3 −5%","1×3 @8.5 → 4×3 −5%","1×2 @8.5 → 3×2 −5%","1×1 @9 → 3×2 −10%","1×1 @7 → 2×2 −10%"]},
-  cgb:{n:"Close-grip bench",rx:["2×8 @6","3×8 @6–7","3×8 @7","3×8 @7.5","4×6 @7.5","3×6 @7.5","3×5 @7","2×3 @6"]},
-  bp2:{n:"Competition bench",t:"Bench",rx:["4×4 @6–7","4×4 @7","5×4 @7–8","1×3 @8 → 4×3 −5%","1×3 @8.5 → 4×3 −5%","1×2 @8.5 → 4×2 −5%","1×1 @9 → 3×2 −8%","1×1 @7 → 2×2 −10%"]},
-  dl3:{n:"Competition deadlift",t:"Deadlift",rx:["3×4 @6","3×4 @7","4×4 @7–8","1×3 @8 → 3×3 −7%","1×3 @8.5 → 3×3 −7%","1×2 @8.5 → 2×2 −7%","1×1 @9 → 2×2 −10%","1×1 @7"]},
-  sq4:{n:"Competition squat (volume)",t:"Squat",rx:["3×6 @6","3×6 @6–7","4×6 @7","4×6 @7–8","5×5 @7–8","4×4 @7.5","3×3 @7.5","2×3 @5–6"]},
-  bp4:{n:"Competition bench (volume)",t:"Bench",rx:["3×8 @6","3×8 @7","4×8 @7","4×7 @7–8","5×6 @7–8","4×5 @7.5","3×4 @7.5","3×3 @6"]},
-  pb5:{n:"Paused bench (2 s)",rx:["3×3 @6","3×4 @6–7","4×4 @7","4×4 @7.5","5×3 @8","4×3 @8","3×2 @8"]},
-  dl6:{n:"Deadlift variation",rx:["3×8 @6","3×8 @7","3×8 @7–8","4×3 @7","4×3 @7.5","3×2 @7.5","2×2 @7"]},
-  psq:{n:"Paused squat (2 s)",rx:["2×3 @5–6","3×3 @6","3×4 @6–7","3×4 @7","3×4 @7","3×3 @7","2×3 @7"]},
+  sq1:{n:"Competition squat",t:"Squat",rx:["4×4 @6–7","4×4 @7","1×4 @8 → 4×4 −5%","1×3 @8.5 → 4×3 −5%","1×2 @8.5 → 5×3 −8%","1×1 @8.5 → 4×2 −7%","1×1 @9 → 1×1 @9.5 → 3×2 −10%","1×1 @7.5 → 2×2 −10%"]},
+  cgb:{n:"Close-grip bench",rx:["2×8 @6","3×8 @6–7","3×8 @7.5","4×6 @8","4×5 @8","4×4 @8","3×4 @8","2×3 @6"]},
+  bp2:{n:"Competition bench",t:"Bench",rx:["4×4 @6–7","4×4 @7","1×4 @8 → 4×4 −5%","1×3 @8.5 → 5×3 −5%","1×2 @8.5 → 5×3 −8%","1×1 @8.5 → 4×2 −6%","1×1 @9 → 1×1 @9.5 → 3×2 −8%","1×1 @7.5 → 2×2 −10%"]},
+  dl3:{n:"Competition deadlift",t:"Deadlift",rx:["3×4 @6","3×4 @7","1×4 @8 → 3×4 −7%","1×3 @8.5 → 3×3 −7%","1×2 @8.5 → 3×3 −10%","1×1 @8.5 → 3×2 −8%","1×1 @9 → 1×1 @9.5 → 2×2 −12%","1×1 @7.5"]},
+  sq4:{n:"Competition squat (volume)",t:"Squat",rx:["3×6 @6","3×6 @6–7","4×6 @7–8","5×5 @7–8","1×5 @8.5 → 4×5 −8%","5×4 @8","4×3 @8","2×3 @5–6"]},
+  bp4:{n:"Competition bench (volume)",t:"Bench",rx:["3×8 @6","3×8 @7","4×8 @7–8","5×6 @7–8","1×6 @8.5 → 4×6 −8%","5×5 @8","4×4 @8","3×3 @6"]},
+  pb5:{n:"Paused bench (2 s)",rx:["3×3 @6","3×4 @6–7","4×4 @7.5","1×3 @8.5 → 4×3 −6%","1×2 @8.5 → 4×3 −8%","1×1 @8.5 → 3×2 −7%","3×2 @8.5"]},
+  dl6:{n:"Deadlift variation",rx:["3×8 @6","3×8 @7","4×8 @7–8","5×3 @7.5","1×3 @8.5 → 3×3 −7%","4×2 @8","3×2 @7.5"]},
+  psq:{n:"Paused squat (2 s)",rx:["2×3 @5–6","3×3 @6","3×4 @7","4×4 @7.5","4×3 @8","3×3 @8","3×2 @8"]},
   tsq:{n:"Squat test",t:"Squat",test:1},tbp:{n:"Bench test",t:"Bench",test:1},tdl:{n:"Deadlift test",t:"Deadlift",test:1}
 };
 const DAY=[
-  {t:"Squat strength",l:["sq1","cgb"],a:[["Chest-supported row","3","8–12"],["45° back extension","3","10–15"],["Ab wheel or plank","3","8–12 / 30–45 s"]]},
-  {t:"Bench strength",l:["bp2"],a:[["Lat pulldown (neutral)","3","10–12"],["Rear-delt fly","3","15–20"],["Triceps rope pushdown","3","10–15"]]},
-  {t:"Deadlift strength",l:["dl3"],a:[["Leg curl","3","10–15"],["DB split squat","2","8–10 per leg"],["Hanging knee raise or cable crunch","3","10–15"]]},
-  {t:"Volume",l:["sq4","bp4"],a:[["Seated cable row","3","10–12"],["Face pull","3","15–20"]]},
-  {t:"Bench technique",l:["pb5"],a:[["Seated DB overhead press","3","8–12"],["Pull-up / assisted","3","6–10"],["DB curl","3","10–15"],["Overhead cable triceps ext.","3","10–15"]]},
-  {t:"Pull + squat technique",l:["dl6","psq"],a:[["Leg press","3","10–12"],["Side plank or Pallof press","3","30 s / 10 per side"]]}
+  {t:"Squat strength",l:["sq1","cgb"],a:[["Chest-supported row","3","8–12"],["45° back extension","3","10–15"],["Ab wheel or plank","3","8–12 / 30–45 s"],["Standing calf raise (1 s pause at bottom)","3","8–12"]]},
+  {t:"Bench strength",l:["bp2"],a:[["Lat pulldown (neutral)","3","10–12"],["Rear-delt fly","3","15–20"],["Triceps rope pushdown","3","10–15"],["Wrist curl","3","15–20"],["Reverse wrist curl","2","15–20"]]},
+  {t:"Deadlift strength",l:["dl3"],a:[["Leg curl","3","10–15"],["DB split squat","2","8–10 per leg"],["Hanging knee raise or cable crunch","3","10–15"],["Farmer's carry","3","30–40 m"]]},
+  {t:"Volume",l:["sq4","bp4"],a:[["Seated cable row","3","10–12"],["Face pull","3","15–20"],["Seated calf raise","3","12–20"]]},
+  {t:"Bench technique",l:["pb5"],a:[["Seated DB overhead press","3","8–12"],["Pull-up / assisted","3","6–10"],["DB curl","3","10–15"],["Overhead cable triceps ext.","3","10–15"],["Reverse-grip EZ curl","3","10–15"]]},
+  {t:"Pull + squat technique",l:["dl6","psq"],a:[["Leg press","3","10–12"],["Side plank or Pallof press","3","30 s / 10 per side"],["Standing calf raise","3","10–15"],["Dead hang","2","max time"]]}
 ];
 const W8={0:"Taper: openers",1:"Taper: bench opener",2:"Taper: deadlift opener",3:"Taper: light",4:null,5:"Test day"};
 const $=id=>document.getElementById(id);
@@ -207,7 +207,7 @@ function lifts(w,d){if(w===8){if(d===4)return null;if(d===5)return["tsq","tbp","
 function liftName(k,w){return k==="dl6"?(w<=3?"Romanian deadlift":"Paused deadlift (below knee)"):LIFT[k].n}
 function accs(w,d){
   if(w===8)return d<2?DAY[d].a.filter((a,i)=>d===1||i!==1).map(a=>[a[0],"2",a[2]+" light"]):[];
-  return DAY[d].a.map(a=>[a[0],String(w===1?2:w===7?Math.max(1,a[1]-1):+a[1]),a[2]]);
+  return DAY[d].a.map(a=>[a[0],String(w===1?2:w===7?Math.max(1,a[1]-1):w>=4&&w<=6?+a[1]+1:+a[1]),a[2]]);
 }
 // Expand "1×3 @8 → 4×3 −5%" into one row per set.
 function rows(rx){
@@ -274,7 +274,7 @@ function fillPanel(s){
 // Effort from the lift mix, using 2024 Compendium codes: squat/deadlift-type sets 5.0 (02052),
 // bench, upper-body and isolation sets 3.5 (02054). RPE is left out: studies find load and
 // proximity to failure change total session energy little; work done and muscle mass drive it.
-const LOWER=new Set(["sq1","sq4","dl3","dl6","psq","tsq","tdl"]),lowAcc=n=>/split squat|leg press/i.test(n);
+const LOWER=new Set(["sq1","sq4","dl3","dl6","psq","tsq","tdl"]),lowAcc=n=>/split squat|leg press|calf|farmer/i.test(n);
 function autoMet(){
   const A=accs(sel.w,sel.d);let lo=0,up=0;
   for(const e of document.querySelectorAll('[data-k][data-f="w"]'))if(+e.value>0)LOWER.has(e.dataset.k)?lo++:up++;
