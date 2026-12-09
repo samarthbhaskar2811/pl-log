@@ -1,9 +1,9 @@
 // Offline support: serve from cache, refresh the cache in the background.
-// Bump VERSION when you change the app so phones pick up the new files.
-const VERSION = "pl-log-v15";
-const CORE = ["./", "index.html", "diet.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
-// Only the app's own files and Google Fonts are cached; online food searches always go to the network.
-const CACHEABLE = url => url.origin === self.location.origin || /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
+// VERSION and CORE are rewritten by web/scripts/finish.mjs on every build.
+const VERSION = "pl-log-631eabec47";
+const CORE = ["./","index.html","manifest.webmanifest","icon-180.png","icon-192.png","icon-512.png","assets/cutText-U5JuMzhX.js","assets/index-BjmM9f8X.css","assets/index-CLBkHs4G.js","assets/MenuBottomSheet-CzP4aAED.js","assets/MenuBottomSheetActionList-b2p6Nu1p.js","assets/ProgressBarMarkTooltip-BO-RTe4h.js","assets/SelectorBottomSheetFrame-BNMa7zju.js","assets/SwipeActionsLayer-Dp3R9Gu0.js"];
+// Only the app's own files are cached (fonts ship with the app); online food searches always go to the network.
+const CACHEABLE = url => url.origin === self.location.origin;
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
@@ -22,8 +22,7 @@ self.addEventListener("fetch", e => {
     const hit = await cache.match(e.request, { ignoreSearch: true });
     // no-cache: revalidate with the server so a phone never keeps a 10-minute-old file
     const net = fetch(url.origin === self.location.origin ? new Request(e.request.url, { cache: "no-cache" }) : e.request).then(res => {
-      // fonts come back opaque from Google; still cacheable
-      if (res.ok || res.type === "opaque") cache.put(e.request, res.clone());
+      if (res.ok) cache.put(e.request, res.clone());
       return res;
     }).catch(() => hit);
     return hit || net;

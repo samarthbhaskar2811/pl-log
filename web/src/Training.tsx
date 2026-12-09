@@ -1,0 +1,259 @@
+import { useMemo, useState } from "react";
+import { VStack, HStack } from "@astryxdesign/core/Stack";
+import { Card } from "@astryxdesign/core/Card";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
+import { Button } from "@astryxdesign/core/Button";
+import { Badge } from "@astryxdesign/core/Badge";
+import { StatusDot } from "@astryxdesign/core/StatusDot";
+import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
+import { ToggleButtonGroup, ToggleButton } from "@astryxdesign/core/ToggleButton";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { Selector } from "@astryxdesign/core/Selector";
+import { DateInput } from "@astryxdesign/core/DateInput";
+import { FileInput } from "@astryxdesign/core/FileInput";
+import { Grid } from "@astryxdesign/core/Grid";
+import { Divider } from "@astryxdesign/core/Divider";
+import { Table } from "@astryxdesign/core/Table";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import {
+  DAYS, DAY, LIFT, PHASE, W8, key, today, dayAgo, pct, e1, mid, r25, rows, lifts, liftName, accs, ordered, currentMax, maxHistory,
+  lastWeight, weekly, bestText, nextOpen, autoMet, sessionKcal, type Lift, type Session, type Cfg, type SetVal, type SetRow,
+} from "./logic/program";
+import { loadLog, saveLog, exportBackup, restoreBackup } from "./logic/store";
+import Plates from "./Plates";
+import Chart from "./Chart";
+
+type SetIn = { w: string; r: string; rpe: string };
+type Form = { lifts: Record<string, SetIn[]>; acc: { w: string; r: string }[]; dur: string; bw: string; ht: string; age: string; met: string; notes: string; date: string };
+const s2 = (v: unknown) => v == null ? "" : String(v);
+const n0 = (v: string) => v === "" ? null : +v;
+const LIFT_COLOR: Record<Lift, string> = { Squat: "var(--color-background-red)", Bench: "var(--color-background-blue)", Deadlift: "var(--color-background-yellow)" };
+const BADGE: Record<Lift, "red" | "blue" | "yellow"> = { Squat: "red", Bench: "blue", Deadlift: "yellow" };
+const TEST: SetRow[] = [{ r: 1, rpe: "7–8", off: 0, top: true, lab: "Opener" }, { r: 1, rpe: "8.5–9", off: 0, top: true, lab: "2nd" }, { r: 1, rpe: "PR", off: 0, top: true, lab: "3rd" }];
+const plan = (k: string, w: number) => LIFT[k].test ? TEST : rows(LIFT[k].rx![w - 1]);
+
+function fillForm(s: Session | undefined, cfg: Cfg, w: number, d: number): Form {
+  const L: Form["lifts"] = {};
+  for (const k of lifts(w, d) || []) {
+    const R = plan(k, w), saved = s?.lifts?.[k] || [];
+    L[k] = Array.from({ length: Math.max(R.length, saved.length) }, (_, i) => ({ w: s2(saved[i]?.w), r: i < R.length ? s2(saved[i]?.r ?? R[i].r) : s2(saved[i]?.r), rpe: s2(saved[i]?.rpe) }));
+  }
+  return { lifts: L, acc: accs(w, d).map((_, i) => ({ w: s2(s?.acc?.[i]?.w), r: s?.acc?.[i]?.r ?? "" })), dur: s2(s?.dur || ""), bw: s2(s?.bw ?? cfg.bw), ht: s2(s?.ht ?? cfg.ht ?? ""), age: s2(s?.age ?? cfg.age ?? ""), met: String(s?.metMode ?? cfg.met), notes: s?.notes ?? "", date: s?.date ?? today() };
+}
+
+export default function Training() {
+  const [{ sessions, cfg }, setData] = useState(loadLog);
+  const [sel, setSel] = useState(() => nextOpen(sessions));
+  const [form, setForm] = useState(() => fillForm(sessions[key(sel.w, sel.d)], cfg, sel.w, sel.d));
+  const [status, setStatus] = useState("Saved on this phone.");
+  const [armed, setArmed] = useState(false);
+  const [bk, setBk] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const { w, d } = sel, s = sessions[key(w, d)], L = lifts(w, d), A = accs(w, d);
+  const title = w === 8 ? W8[d] : DAY[d].t;
+
+  const go = (nw: number, nd: number) => { setSel({ w: nw, d: nd }); setForm(fillForm(sessions[key(nw, nd)], cfg, nw, nd)); setArmed(false) };
+  const upd = (p: Partial<Form>) => setForm(f => ({ ...f, ...p }));
+  const setSet = (k: string, i: number, fld: keyof SetIn, v: string) => setForm(f => ({ ...f, lifts: { ...f.lifts, [k]: f.lifts[k].map((x, j) => j === i ? { ...x, [fld]: v } : x) } }));
+  const setAcc = (i: number, fld: "w" | "r", v: string) => setForm(f => ({ ...f, acc: f.acc.map((x, j) => j === i ? { ...x, [fld]: v } : x) }));
+
+  const parsed = useMemo(() => { const P: Record<string, SetVal[]> = {}; for (const [k, sets] of Object.entries(form.lifts)) P[k] = sets.map(x => ({ w: n0(x.w), r: n0(x.r), rpe: n0(x.rpe) })); return P }, [form.lifts]);
+  const accVals = form.acc.map((a, i) => ({ n: A[i]?.[0], w: n0(a.w), r: a.r }));
+  const effort = form.met === "auto" ? autoMet(w, d, parsed, form.acc.map(a => ({ w: a.w === "" ? null : +a.w, r: a.r }))) : { met: +form.met, why: "" };
+  const { r: restH, k: kcal } = sessionKcal(effort.met, +form.dur || 0, +form.bw || 0, +form.ht || 0, +form.age || 0);
+
+  const plates = (["Squat", "Bench", "Deadlift"] as Lift[]).map(t => { const v = maxHistory(sessions, t), cur = v.at(-1) ?? null; return { t, cur, d: v.length > 1 ? Math.round(cur!) - Math.round(v[0]) : null } });
+  const S = ordered(sessions), tm = S.reduce((a, x) => a + (x.dur || 0), 0), tk = S.reduce((a, x) => a + (x.kcal || 0), 0);
+  const wk = weekly(sessions);
+
+  async function save() {
+    if (!L) { setStatus("Week 8 Friday is a rest day; nothing to log."); return }
+    const doc: Session = { week: w, day: d, date: form.date || today(), dur: +form.dur || 0, bw: +form.bw || cfg.bw, ht: +form.ht || null, age: +form.age || null, kcal, met: effort.met, metMode: form.met, notes: form.notes.slice(0, 300), lifts: parsed, acc: accVals, savedAt: Date.now() };
+    const next = { ...sessions, [key(w, d)]: doc };
+    const nc = doc.bw !== cfg.bw || doc.ht !== cfg.ht || doc.age !== cfg.age || doc.metMode !== String(cfg.met) ? { bw: doc.bw, ht: doc.ht, age: doc.age, met: doc.metMode } : cfg;
+    if (!saveLog(next, nc)) { setStatus("Couldn't save (phone storage is full or blocked). Your entries are still on screen."); return }
+    setData({ sessions: next, cfg: nc });
+    setStatus(`Saved ${DAYS[d]}, week ${w}: ${doc.kcal} kcal, counted in Diet on ${doc.date === today() ? "today" : doc.date === dayAgo(1) ? "yesterday" : doc.date}.`);
+  }
+  function del() {
+    if (!armed) { setArmed(true); return }
+    const next = { ...sessions }; delete next[key(w, d)]; saveLog(next, cfg); setData({ sessions: next, cfg }); setForm(fillForm(undefined, cfg, w, d)); setArmed(false); setStatus("Log deleted.");
+  }
+  async function restore(f: File | null) {
+    setFile(f); if (!f) return;
+    try { const ns = { ...sessions }, nc = { ...cfg }; const m = await restoreBackup(f, ns, nc); setData({ sessions: ns, cfg: nc }); setForm(fillForm(ns[key(w, d)], nc, w, d)); setBk(m) }
+    catch (e) { setBk("Couldn't restore: " + ((e as Error)?.message || "unreadable file") + ".") }
+    setFile(null);
+  }
+
+  return (
+    <VStack gap={0}>
+      <VStack as="header" style={{ background: "var(--color-background-muted)", borderEndStartRadius: "var(--radius-page)", borderEndEndRadius: "var(--radius-page)", paddingTop: "calc(var(--spacing-10) + env(safe-area-inset-top))", paddingBottom: "var(--spacing-6)", paddingInline: "var(--spacing-4)", boxShadow: "var(--shadow-med)" }}>
+        <VStack gap={5} maxWidth={760} style={{ marginInline: "auto" }}>
+          <VStack gap={2}>
+            <Heading level={1} type="display-2">8-week powerlifting log</Heading>
+            <Text type="supporting">DUP with RPE loading, 6 days a week. Log your sets and session time; maxes and calories are estimated as you go.</Text>
+          </VStack>
+          <Plates data={plates} />
+          <Text type="supporting">Estimated one-rep maxes. Tap a plate to see how far it has moved.</Text>
+        </VStack>
+      </VStack>
+
+      <VStack gap={6} padding={4} maxWidth={760} style={{ marginInline: "auto", width: "100%" }}>
+        <VStack gap={3}>
+          <Text type="label">Week</Text>
+          <SegmentedControl label="Week" layout="fill" value={String(w)} onChange={v => go(+v, d)}>
+            {Array.from({ length: 8 }, (_, i) => i + 1).map(n => <SegmentedControlItem key={n} value={String(n)} label={String(n)} />)}
+          </SegmentedControl>
+          <Text type="label">Day</Text>
+          <SegmentedControl label="Day" layout="fill" size="sm" value={String(d)} onChange={v => go(w, +v)}>
+            {DAYS.map((x, i) => <SegmentedControlItem key={x} value={String(i)} label={x} />)}
+          </SegmentedControl>
+          <HStack gap={2} align="center" wrap="wrap">
+            <StatusDot variant="success" label="logged" />
+            <Text type="supporting">{(() => { const wd = Array.from({ length: 8 }, (_, i) => i + 1).filter(n => DAY.every((_, x) => (n === 8 && x === 4) || sessions[key(n, x)])), dd = DAYS.filter((_, i) => sessions[key(w, i)]);
+              return `Logged in week ${w}: ${dd.length ? dd.join(", ") : "none yet"}${wd.length ? ` · weeks done: ${wd.join(", ")}` : ""}` })()}</Text>
+          </HStack>
+        </VStack>
+
+        <Card elevation="med" padding={0}>
+          <VStack gap={0}>
+            <HStack padding={4} gap={2} hAlign="between" align="end" wrap="wrap">
+              <Heading level={2}>{DAYS[d]} · {title || "Rest"}</Heading>
+              <Text type="supporting">Week {w} · {PHASE(w)}{s ? " · logged " + s.date : ""}</Text>
+            </HStack>
+            <Divider />
+            {!L ? <EmptyState title="Rest day" description="Week 8 Friday is off before Saturday's test. Eat, sleep, stay loose." /> : L.map(k => {
+              const lf = LIFT[k], R = plan(k, w), max = lf.t ? currentMax(sessions, lf.t) : null, lw = lastWeight(sessions, k);
+              let topSug: number | null = null;
+              const sug = R.map((x, i) => { let v: number | null = null;
+                if (max && !lf.test) { const p = pct(x.r, mid(x.rpe) ?? 8); if (x.top && p) topSug = v = r25(max * p / 100); else if (topSug) v = r25(topSug * (1 - x.off / 100)) }
+                else if (lf.test && max) v = r25(max * [.91, .96, 1.01][i]); return v });
+              return (
+                <VStack key={k} gap={2} padding={4} style={{ borderInlineStart: `var(--spacing-1) solid ${lf.t ? LIFT_COLOR[lf.t] : "var(--color-border-emphasized)"}` }}>
+                  <HStack gap={2} align="center" wrap="wrap">
+                    <Heading level={3}>{liftName(k, w)}</Heading>
+                    {lf.t ? <Badge variant={BADGE[lf.t]} label={lf.t} /> : null}
+                  </HStack>
+                  <Text type="supporting">{lf.test ? "Warm up, then three attempts. Suggestions use your current e1RM." : <>Today: <Text weight="semibold" color="primary">{lf.rx![w - 1]}</Text>{max ? ` · e1RM ${Math.round(max)} kg, weights shown as ~suggestions` : w === 1 && lf.t ? " · calibration week: your top set sets your e1RM" : ""}</>}</Text>
+                  <VStack gap={1.5} role="table" aria-label={`${liftName(k, w)} sets`}>
+                    <HStack gap={1.5} role="row">
+                      <Text type="supporting" role="columnheader" style={{ width: "2.25rem" }}>Set</Text>
+                      <Text type="supporting" role="columnheader" style={{ flex: 1 }}>kg</Text>
+                      <Text type="supporting" role="columnheader" style={{ width: "3rem" }}>Reps</Text>
+                      <Text type="supporting" role="columnheader" style={{ width: "3.25rem" }}>RPE</Text>
+                      <Text type="supporting" role="columnheader" justify="end" style={{ width: "3.75rem" }}>e1RM</Text>
+                    </HStack>
+                    {form.lifts[k]?.map((x, i) => { const est = e1(n0(x.w), n0(x.r), n0(x.rpe)); return (
+                      <HStack key={i} gap={1.5} align="center" role="row">
+                        <Text type="supporting" style={{ width: "2.25rem" }}>{R[i]?.lab || i + 1}</Text>
+                        <TextInput size="sm" width="100%" containerStyle={{ flex: 1 }} isLabelHidden label={`${lf.n} set ${i + 1} weight`} inputMode="decimal" value={x.w} onChange={v => setSet(k, i, "w", v)} placeholder={sug[i] ? "~" + sug[i] : lw ? String(lw) : "kg"} />
+                        <TextInput size="sm" width="3rem" isLabelHidden label={`set ${i + 1} reps`} inputMode="numeric" value={x.r} onChange={v => setSet(k, i, "r", v)} />
+                        <TextInput size="sm" width="3.25rem" isLabelHidden label={`set ${i + 1} RPE`} inputMode="decimal" value={x.rpe} onChange={v => setSet(k, i, "rpe", v)} placeholder={R[i]?.rpe || ""} />
+                        <Text weight="semibold" hasTabularNumbers justify="end" style={{ width: "3.75rem" }}>{est ? Math.round(est) + " kg" : "—"}</Text>
+                      </HStack>) })}
+                  </VStack>
+                  <HStack><Button size="sm" variant="ghost" label="+ Add set" onClick={() => setForm(f => ({ ...f, lifts: { ...f.lifts, [k]: [...f.lifts[k], { w: "", r: "", rpe: "" }] } }))} /></HStack>
+                </VStack>);
+            })}
+            {A.length ? <>
+              <Divider />
+              <VStack gap={2} padding={4}>
+                <Heading level={3}>Accessories</Heading>
+                <Text type="supporting">When every set hits the top of the range at about RPE 8, add weight next time.</Text>
+                {A.map((a, i) => <VStack key={a[0]} gap={2} paddingBlock={2}>
+                  {i ? <Divider /> : null}
+                  <HStack gap={2} hAlign="between" align="center" wrap="wrap"><Text weight="medium">{a[0]}</Text><Text type="supporting">{a[1]} × {a[2]}</Text></HStack>
+                  <HStack gap={2}>
+                    <TextInput size="sm" width="6rem" isLabelHidden label={`${a[0]} weight`} inputMode="decimal" placeholder="kg" value={form.acc[i]?.w ?? ""} onChange={v => setAcc(i, "w", v)} />
+                    <TextInput size="sm" width="100%" isLabelHidden label={`${a[0]} reps`} placeholder="reps, e.g. 12/11/10" value={form.acc[i]?.r ?? ""} onChange={v => setAcc(i, "r", v)} />
+                  </HStack>
+                </VStack>)}
+              </VStack></> : null}
+          </VStack>
+        </Card>
+
+        <Card elevation="med">
+          <VStack gap={4}>
+            <VStack gap={1}>
+              <Heading level={2}>Session energy</Heading>
+              <HStack gap={2} align="end"><Text type="display-1" color="accent" hasTabularNumbers>{kcal}</Text><Text type="large">kcal</Text></HStack>
+              <Text type="supporting">{kcal ? `MET ${effort.met.toFixed(1)}${effort.why ? " (" + effort.why + ")" : ""} × resting ${Math.round(restH)} kcal/h${+form.age ? " (Harris-Benedict)" : " (standard; add age to correct)"} × ${((+form.dur || 0) / 60).toFixed(2)} h` : "Enter a duration to estimate."}</Text>
+            </VStack>
+            <Grid columns={2} gap={3}>
+              <TextInput label="Duration (min)" inputMode="numeric" placeholder="75" value={form.dur} onChange={v => upd({ dur: v })} />
+              <TextInput label="Bodyweight (kg)" inputMode="decimal" value={form.bw} onChange={v => upd({ bw: v })} />
+              <TextInput label="Height (cm)" inputMode="numeric" value={form.ht} onChange={v => upd({ ht: v })} />
+              <TextInput label="Age" inputMode="numeric" placeholder="for accuracy" value={form.age} onChange={v => upd({ age: v })} />
+            </Grid>
+            <Selector label="Effort level" value={form.met} onChange={v => upd({ met: v ?? "auto" })} presentation="adaptive" options={[
+              { value: "auto", label: "Auto: from the lifts you logged" }, { value: "3.5", label: "Light: long rests, mostly accessories (MET 3.5)" },
+              { value: "5", label: "Moderate: typical heavy session (MET 5.0)" }, { value: "6", label: "Vigorous: short rests, high volume (MET 6.0)" }]} />
+            <TextInput label="Notes" placeholder="Sleep, aches, cues" value={form.notes} onChange={v => upd({ notes: v.slice(0, 300) })} />
+            <VStack gap={2}>
+              <Text type="label">Workout done on</Text>
+              <ToggleButtonGroup label="Workout done on" value={form.date === today() ? "0" : form.date === dayAgo(1) ? "1" : null} onChange={v => { if (typeof v === "string") upd({ date: dayAgo(+v) }) }}>
+                <ToggleButton value="0" label="Today" /><ToggleButton value="1" label="Yesterday" />
+              </ToggleButtonGroup>
+              <DateInput label="Or pick a date" value={form.date as never} onChange={v => upd({ date: v || today() })} />
+            </VStack>
+            <HStack gap={2} wrap="wrap">
+              <Button variant="primary" size="lg" label="Save session" onClick={save} />
+              {s ? <Button variant="destructive" size="lg" label={armed ? "Tap again to delete" : "Delete log"} onClick={del} /> : null}
+            </HStack>
+            <Text type="supporting" aria-live="polite">{status}</Text>
+            <Text type="supporting" size="xsm">Calories = MET × your resting burn per hour × hours. Auto effort weights the 2024 Compendium of Physical Activities values by the sets you log: squat and deadlift work 5.0, bench, upper-body and isolation work 3.5. RPE is not used because studies find intensity and closeness to failure change session calories little. With your age, resting burn comes from the revised Harris-Benedict equation instead of the standard 1 kcal/kg/h, which overstates it at higher bodyweights. Treat this as a rough estimate.</Text>
+          </VStack>
+        </Card>
+
+        <Card elevation="low">
+          <VStack gap={3}>
+            <Heading level={2}>e1RM progress</Heading>
+            <Chart label="Best estimated one-rep max per week for squat, bench and deadlift" dp={0} empty="Log a competition squat, bench or deadlift with weight, reps and RPE."
+              series={(Object.keys(wk) as Lift[]).map(t => ({ name: t, color: LIFT_COLOR[t], pts: wk[t].map((v, x) => v ? [x, v, `${t}, week ${x}: ${Math.round(v)} kg`] as [number, number, string] : null).filter(Boolean) as [number, number, string][] }))} />
+          </VStack>
+        </Card>
+
+        <Card elevation="low">
+          <VStack gap={3}>
+            <Heading level={2}>Bodyweight</Heading>
+            <Chart label="Bodyweight recorded with each logged session" dp={1} empty="Your bodyweight is saved with each session. Update the Bodyweight box and save."
+              series={[{ name: "Bodyweight", color: "var(--color-text-primary)", pts: S.filter(x => +x.bw > 0).map(x => [x.week + x.day / 6, +x.bw, `Week ${x.week} ${DAYS[x.day]} (${x.date}): ${x.bw} kg`] as [number, number, string]) }]} />
+          </VStack>
+        </Card>
+
+        <VStack gap={3}>
+          <Heading level={2}>History</Heading>
+          <HStack gap={6} wrap="wrap">
+            <Text type="supporting"><Text weight="semibold" color="primary">{S.length}</Text> of 47 sessions</Text>
+            <Text type="supporting"><Text weight="semibold" color="primary">{Math.floor(tm / 60)} h {tm % 60} min</Text> trained</Text>
+            <Text type="supporting"><Text weight="semibold" color="primary">{tk.toLocaleString()}</Text> kcal est.</Text>
+          </HStack>
+          <Table<Session & { id: string }> density="compact" idKey="id" data={S.slice().reverse().map(x => ({ ...x, id: key(x.week, x.day) }))}
+            emptyState={<EmptyState title="No sessions logged yet" description="Fill in today's sheet and press Save session." isCompact />}
+            columns={[
+              { key: "id", header: "Session", renderCell: x => `W${x.week} ${DAYS[x.day] ?? ""}` },
+              { key: "date", header: "Date" },
+              { key: "dur", header: "Time", renderCell: x => `${+x.dur || 0} min` },
+              { key: "kcal", header: "kcal", renderCell: x => String(+x.kcal || 0) },
+              { key: "lifts", header: "Best e1RM", renderCell: x => bestText(x) || "—" },
+              { key: "notes", header: "Notes", renderCell: x => x.notes || "" },
+            ]} />
+        </VStack>
+
+        <Card variant="muted">
+          <VStack gap={3}>
+            <Heading level={2}>Backup</Heading>
+            <Text>Your training log and diet log are stored only on this phone. Export a backup every week or so and save it to Files or iCloud Drive. Restoring merges a backup into this log; where both have the same session, the newer save wins.</Text>
+            <HStack gap={2} wrap="wrap" align="end">
+              <Button label="Export backup" clickAction={async () => setBk(await exportBackup(sessions, cfg))} />
+              <FileInput label="Restore from backup" isLabelHidden placeholder="Restore from backup" accept=".json,application/json" value={file} onChange={x => restore(x as File | null)} />
+            </HStack>
+            {bk ? <Text type="supporting" aria-live="polite">{bk}</Text> : null}
+          </VStack>
+        </Card>
+      </VStack>
+    </VStack>
+  );
+}

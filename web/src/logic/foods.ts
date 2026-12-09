@@ -1,10 +1,10 @@
-// Diet tracker: search foods, log amounts, see daily calories and macros against targets.
+// Food database, ported unchanged from diet.js.
 // Built-in values are per 100 g (or 100 ml for drinks), rounded from USDA FoodData Central;
 // Indian dishes are typical-recipe estimates (IFCT / common recipe analyses).
-// Online search uses Open Food Facts for packaged foods. Data stays on this device.
-{
-// [name, kcal, protein, carbs, fat, serving label, serving grams, liquid?]
-const BASE = [
+// PER rows are chain items per piece, stored x100 with sg 1 so "1 unit" maths like 1 g per 100 g.
+export type Food = { n: string; k: number; p: number; c: number; f: number; sl: string; sg: number; ml?: boolean; u?: string; src: string };
+type Row = [string, number, number, number, number, string, number?, number?];
+export const BASE: Food[] = ([
   ["Chicken breast, cooked, boneless", 165, 31, 0, 3.6, "piece", 120],
   ["Chicken breast, raw, boneless", 120, 22.5, 0, 2.6, "piece", 170],
   ["Chicken thigh, cooked, boneless, skinless", 179, 24.8, 0, 8.2, "thigh", 80],
@@ -379,10 +379,10 @@ const BASE = [
   ["Besan ladoo", 480, 9, 50, 27.5, "ladoo", 35],
   ["Motichoor ladoo", 420, 5, 55, 20, "ladoo", 30],
   ["Shrikhand", 250, 6, 40, 7, "bowl", 100]
-].map(a => ({ n: a[0], k: a[1], p: a[2], c: a[3], f: a[4], sl: a[5], sg: a[6], ml: !!a[7], src: "USDA" }));
+] as Row[]).map(a => ({ n: a[0], k: a[1], p: a[2], c: a[3], f: a[4], sl: a[5], sg: a[6] ?? 0, ml: !!a[7], src: "USDA" }));
 // Chain menu items, per item as served: [name, kcal, protein, carbs, fat, unit].
 // Stored ×100 so the per-100 maths above works with "1 unit" = 1 g.
-const PER = [
+export const PER: Food[] = ([
   // KFC India (KFC Nutrition & Allergen booklet V6, March 2026, via yourtrainer.in)
   ["KFC Hot & Crispy chicken", 320, 19, 16, 20, "piece"],
   ["KFC Hot & Crispy leg piece", 288, 18, 17, 17, "piece"],
@@ -612,182 +612,4 @@ const PER = [
   ["Domino's Burger Pizza, classic veg", 356, 12, 37, 18, "burger"],
   ["Domino's Burger Pizza, premium veg", 455, 18, 38, 26, "burger"],
   ["Domino's Burger Pizza, classic non-veg", 390, 19, 38, 18, "burger"]
-].map(a => ({ n: a[0], k: a[1] * 100, p: a[2] * 100, c: a[3] * 100, f: a[4] * 100, sl: a[5], sg: 1, u: a[5], src: "chain" }));
-
-const $ = id => document.getElementById(id);
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const today = () => { const t = new Date(); return t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0") };
-const r1 = x => Math.round(x * 10) / 10;
-const num = (v, max = 5000) => { const x = +v; return isFinite(x) && x >= 0 && x <= max ? x : 0 };
-const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch (e) { return d } };
-const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true } catch (e) { return false } };
-
-let log = load("pl8-diet", {});        // { "YYYY-MM-DD": [{id,n,g,k,p,c,f}] }
-let mine = load("pl8-foods", []);      // custom and saved online foods, same shape as BASE
-let tgt = load("pl8-diet-tgt", {});    // { kcal, pro, carb }; fat is whatever calories are left
-let day = today(), pick = null, unit = "g";
-
-// Maintenance: revised Harris-Benedict (men) × 1.55 for 6 training days a week.
-function body() { const c = load("pl8-log", {}).cfg || {}; return { bw: +c.bw || 129, ht: +c.ht || 188, age: +c.age || 26 } }
-function maint() { const b = body(); return Math.round((88.362 + 13.397 * b.bw + 4.799 * b.ht - 5.677 * b.age) * 1.55 / 10) * 10 }
-
-const root = $("dietView");
-root.innerHTML = `
-<header class="band"><div class="wrap">
-  <h1>Diet</h1>
-  <p>Add what you eat; calories and macros are worked out from the food database.</p>
-  <p style="font-size:13px;opacity:.7;margin-top:4px">Version 12 · plate flip fix</p>
-  <div class="two" style="margin-top:16px;max-width:420px"><label style="color:inherit">Day<input id="dDay" type="date"></label></div>
-</div></header>
-<main class="band"><div class="wrap">
-  <div class="dtot" id="dTot"></div>
-  <h2 style="margin-top:32px">Add food</h2>
-  <label class="vh" for="dQ">Search foods</label>
-  <input id="dQ" type="search" placeholder="Search: chicken, rice, eggs, whey…" autocomplete="off" style="margin-top:10px">
-  <div id="dRes" class="dres"></div>
-  <div id="dPick"></div>
-  <div class="actions"><button class="btn" id="dOnline">Search packaged foods online</button><button class="btn" id="dNew">Create a food</button></div>
-  <div id="dForm"></div>
-  <div class="status" id="dMsg"></div>
-  <h2 style="margin-top:32px">Eaten <span id="dDayLbl" style="color:var(--mute);font-size:20px"></span></h2>
-  <div id="dList"></div>
-  <h2 style="margin-top:40px">Targets</h2>
-  <div class="two" style="max-width:420px;margin-top:10px">
-    <label>Calories (kcal)<input id="tK" type="number" inputmode="numeric" min="0" step="50"></label>
-    <label>Protein (g)<input id="tP" type="number" inputmode="numeric" min="0" step="5"></label>
-    <label>Carbs, max (g)<input id="tC" type="number" inputmode="numeric" min="0" step="5"></label>
-    <label>Fat (g)<input id="tF" type="number" disabled></label>
-  </div>
-  <p class="note" id="tNote"></p>
-</div></main>`;
-
-// Cutting plan: 1600 kcal, high protein, low carb; fat fills the remaining calories.
-function defaults() { return { kcal: 1600, pro: 180, carb: 40 } }
-function targets() {
-  const d = defaults(), t = { kcal: +tgt.kcal || d.kcal, pro: +tgt.pro || d.pro, carb: +tgt.carb || d.carb };
-  t.fat = Math.max(0, Math.round((t.kcal - 4 * t.pro - 4 * t.carb) / 9)); return t;
-}
-
-function totals(list) { return list.reduce((a, e) => ({ k: a.k + e.k, p: a.p + e.p, c: a.c + e.c, f: a.f + e.f }), { k: 0, p: 0, c: 0, f: 0 }) }
-function bar(label, val, goal, unitTxt, color) {
-  const pct = goal ? Math.min(100, val / goal * 100) : 0;
-  return `<div class="dbar"><div class="dbl"><span>${label}</span><b>${Math.round(val)}${goal ? " / " + goal : ""} ${unitTxt}</b></div><div class="dtr"><i style="width:${pct}%;background:${color}"></i></div></div>`;
-}
-// Calories burned in training sessions logged with this date (Training tab estimate).
-function workoutBurn(d) { return Object.values(load("pl8-log", {}).sessions || {}).filter(s => s && s.date === d).reduce((a, s) => a + (+s.kcal || 0), 0) }
-function renderTotals() {
-  const t = totals(log[day] || []), g = targets(), kc = t.k || 1, burn = workoutBurn(day), goal = g.kcal + burn;
-  $("dTot").innerHTML = `<div class="dbig"><span class="kcal" style="font-size:clamp(48px,8vw,72px)">${Math.round(t.k)}<small>kcal</small></span><span class="f">${t.k >= goal ? "Target reached" : Math.round(goal - t.k) + " kcal left of " + goal}${burn ? ` (${g.kcal} + ${burn} burned training)` : ""}</span></div>` +
-    `<div class="dbl" style="margin:8px 0 4px"><span>Burned in workout${burn ? "" : " (no session logged for this day)"}</span><b>${burn} kcal</b></div>` +
-    `<div class="dbl" style="margin-bottom:12px"><span>Net (eaten − burned)</span><b>${Math.round(t.k - burn)} kcal</b></div>` +
-    bar("Calories", t.k, goal, "kcal", "var(--red)") + bar("Protein", t.p, g.pro, "g", "var(--blue)") +
-    bar(t.c > g.carb ? "Carbs: over limit" : "Carbs (limit)", t.c, g.carb, `g · ${Math.round(t.c * 4 / kc * 100)}% of kcal`, t.c > g.carb ? "var(--red)" : "var(--mute)") + bar("Fat", t.f, g.fat, `g · ${Math.round(t.f * 9 / kc * 100)}% of kcal`, "var(--mute)");
-}
-function renderList() {
-  const L = log[day] || [];
-  $("dDayLbl").textContent = day === today() ? "today" : day;
-  $("dList").innerHTML = L.length ? `<table class="hist"><thead><tr><th>Food</th><th class="r">Amount</th><th class="r">kcal</th><th class="r">P</th><th class="r">C</th><th class="r">F</th><th></th></tr></thead><tbody>${L.map(e => `<tr><td>${esc(e.n)}</td><td class="r">${esc(amount(e.g, e))}</td><td class="r">${Math.round(e.k)}</td><td class="r">${r1(e.p)}</td><td class="r">${r1(e.c)}</td><td class="r">${r1(e.f)}</td><td class="r"><button class="btn add" data-rm="${esc(e.id)}" aria-label="Remove ${esc(e.n)}">✕</button></td></tr>`).join("")}</tbody></table>`
-    : `<p style="color:var(--mute)">Nothing logged for this day yet.</p>`;
-}
-function renderTargets() {
-  const d = defaults(), b = body();
-  $("tK").placeholder = d.kcal; $("tP").placeholder = d.pro; $("tC").placeholder = d.carb; $("tK").value = tgt.kcal || ""; $("tP").value = tgt.pro || ""; $("tC").value = tgt.carb || ""; $("tF").value = targets().fat;
-  $("tNote").textContent = `Your plan: 1600 kcal, high protein, high fat, low carb. Defaults are 180 g protein (45% of calories), carbs capped at 40 g (10%), and fat filling the rest (about 80 g, 45%). Fat is worked out from the other three. For reference, your estimated maintenance is about ${maint()} kcal (revised Harris-Benedict × 1.55 at ${b.bw} kg, ${b.ht} cm, age ${b.age}), so 1600 kcal is a deficit of about ${maint() - 1600} kcal a day. Leave a box empty to use the default.`;
-}
-function render() { $("dDay").value = day; renderTotals(); renderList(); renderTargets() }
-
-// Search: every word must appear in the name; your own foods first.
-function search(q) {
-  const w = q.toLowerCase().split(/\s+/).filter(Boolean);
-  if (!w.length) return [];
-  return mine.concat(BASE, PER).filter(f => w.every(x => f.n.toLowerCase().includes(x))).slice(0, 12);
-}
-function showResults(list, online) {
-  $("dRes").innerHTML = list.map((f, i) => `<button class="dopt" data-i="${i}"><span>${esc(f.n)}</span><small>${f.u ? `${Math.round(f.k / 100)} kcal · P ${r1(f.p / 100)} · C ${r1(f.c / 100)} · F ${r1(f.f / 100)} per ${f.u}` : `${Math.round(f.k)} kcal · P ${r1(f.p)} · C ${r1(f.c)} · F ${r1(f.f)} per 100 ${f.ml ? "ml" : "g"}`}${online ? " · Open Food Facts" : f.src === "you" ? " · yours" : ""}</small></button>`).join("");
-  $("dRes")._list = list;
-}
-function choose(f) {
-  pick = f; unit = f.sg ? "s" : "g"; $("dRes").innerHTML = ""; $("dQ").value = "";
-  $("dPick").innerHTML = `<div class="dpick"><h3>${esc(f.n)}</h3>
-    <div class="two" style="margin-top:10px"><label>Amount<input id="pAmt" type="number" inputmode="decimal" min="0" step="0.5" value="${f.sg ? 1 : 100}"></label>
-    <label>Unit<select id="pUnit">${f.sg ? `<option value="s">${esc(f.sl || "serving")}${f.u ? "" : ` (${r1(f.sg)} ${f.ml ? "ml" : "g"})`}</option>` : ""}${f.u ? "" : `<option value="g">${f.ml ? "ml" : "grams"}</option>`}</select></label></div>
-    <p class="f" id="pPrev" style="margin:10px 0 0"></p>
-    <div class="actions"><button class="btn go" id="pAdd">Add to ${day === today() ? "today" : day}</button><button class="btn" id="pX">Cancel</button></div></div>`;
-  preview(); $("pAmt").focus();
-}
-const amount = (g, f) => f.u ? `${r1(g)} × ${f.u}` : `${r1(g)} ${f.ml ? "ml" : "g"}`;
-function grams() { const a = num($("pAmt").value); return $("pUnit").value === "s" ? a * pick.sg : a }
-function preview() { const g = grams(), m = g / 100; $("pPrev").textContent = `${amount(g, pick)}: ${Math.round(pick.k * m)} kcal · protein ${r1(pick.p * m)} g · carbs ${r1(pick.c * m)} g · fat ${r1(pick.f * m)} g` }
-function addPicked() {
-  const g = grams(); if (!(g > 0)) { msg("Enter an amount above zero."); return }
-  const m = g / 100, e = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), n: pick.n, g, ml: pick.ml, u: pick.u, k: pick.k * m, p: pick.p * m, c: pick.c * m, f: pick.f * m };
-  (log[day] ??= []).push(e);
-  if (pick.src === "OFF" && !mine.some(x => x.n === pick.n)) { mine.unshift({ ...pick, src: "you" }); mine = mine.slice(0, 200); store("pl8-foods", mine) }
-  if (!store("pl8-diet", log)) msg("Phone storage is full; this entry may not be kept."); else msg(`Added ${pick.n}.`);
-  pick = null; $("dPick").innerHTML = ""; render();
-}
-const msg = t => $("dMsg").textContent = t;
-
-async function online() {
-  const q = $("dQ").value.trim(); if (!q) { msg("Type a food or brand name first."); $("dQ").focus(); return }
-  if (!navigator.onLine) { msg("You're offline. Online search needs a connection."); return }
-  msg("Searching Open Food Facts…");
-  try {
-    const u = "https://search.openfoodfacts.org/search?page_size=15&fields=product_name,brands,nutriments,serving_quantity&q=" + encodeURIComponent(q);
-    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 12000);
-    const res = await fetch(u, { signal: ctl.signal }); clearTimeout(t);
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const j = await res.json();
-    const list = (j.hits || []).map(p => {
-      const n = p.nutriments || {}, k = +n["energy-kcal_100g"];
-      if (!p.product_name || !(k >= 0 && k <= 950)) return null;
-      const brand = String([].concat(p.brands || [])[0] || "").replace(/^[a-z]{2}:/, "").replace(/-/g, " ");
-      return { n: String(p.product_name).slice(0, 80) + (brand ? " (" + brand.slice(0, 40) + ")" : ""), k, p: num(n.proteins_100g, 100), c: num(n.carbohydrates_100g, 100), f: num(n.fat_100g, 100), sl: +p.serving_quantity > 0 ? "serving" : "", sg: +p.serving_quantity > 0 && +p.serving_quantity < 2000 ? +p.serving_quantity : 0, src: "OFF" };
-    }).filter(Boolean).slice(0, 12);
-    showResults(list, true);
-    msg(list.length ? "Results from Open Food Facts, a crowd-sourced database: check them against the label." : "No matches online. Try a brand name, or create the food yourself.");
-  } catch (e) { msg("Online search failed. Check your connection, or create the food yourself.") }
-}
-function newForm() {
-  $("dForm").innerHTML = `<div class="dpick"><h3>Create a food</h3><p class="f" style="margin:4px 0 10px">Copy the values per 100 g from the label.</p>
-    <label>Name<input id="nN" type="text" maxlength="80"></label>
-    <div class="two" style="margin-top:10px"><label>kcal per 100 g<input id="nK" type="number" inputmode="decimal" min="0"></label><label>Protein g<input id="nP" type="number" inputmode="decimal" min="0"></label>
-    <label>Carbs g<input id="nC" type="number" inputmode="decimal" min="0"></label><label>Fat g<input id="nF" type="number" inputmode="decimal" min="0"></label>
-    <label>Serving name (optional)<input id="nSl" type="text" maxlength="20" placeholder="bar, scoop"></label><label>Serving size g<input id="nSg" type="number" inputmode="decimal" min="0"></label></div>
-    <div class="actions"><button class="btn go" id="nSave">Save food</button><button class="btn" id="nX">Cancel</button></div></div>`;
-  $("nN").value = $("dQ").value.trim(); $("nN").focus();
-}
-function saveNew() {
-  const n = $("nN").value.trim(), k = num($("nK").value, 950);
-  if (!n || !(k > 0 || num($("nP").value) > 0)) { msg("Give the food a name and its calories per 100 g."); return }
-  const sg = num($("nSg").value, 2000), f = { n, k, p: num($("nP").value, 100), c: num($("nC").value, 100), f: num($("nF").value, 100), sl: sg ? $("nSl").value.trim() || "serving" : "", sg, src: "you" };
-  mine = [f].concat(mine.filter(x => x.n !== n)).slice(0, 200); store("pl8-foods", mine);
-  $("dForm").innerHTML = ""; choose(f);
-}
-
-$("dDay").addEventListener("change", e => { day = e.target.value || today(); pick = null; $("dPick").innerHTML = ""; render() });
-$("dQ").addEventListener("input", e => { const l = search(e.target.value); showResults(l, false); msg(e.target.value.trim() && !l.length ? "Not in the built-in list. Try the online search or create it." : "") });
-$("dRes").addEventListener("click", e => { const b = e.target.closest("[data-i]"); if (b) choose($("dRes")._list[+b.dataset.i]) });
-root.addEventListener("input", e => { if (e.target.id === "pAmt") preview() });
-root.addEventListener("change", e => {
-  if (e.target.id === "pUnit") { const a = num($("pAmt").value); $("pAmt").value = e.target.value === "g" ? r1(a * pick.sg) : r1(a / pick.sg) || 1; preview() }
-  if (["tK", "tP", "tC"].includes(e.target.id)) { tgt = { kcal: num($("tK").value, 15000) || null, pro: num($("tP").value, 1000) || null, carb: num($("tC").value, 1000) || null }; store("pl8-diet-tgt", tgt); $("tF").value = targets().fat; renderTotals() }
-});
-root.addEventListener("click", e => {
-  const id = e.target.id;
-  if (id === "pAdd") addPicked();
-  else if (id === "pX") { pick = null; $("dPick").innerHTML = "" }
-  else if (id === "dOnline") online();
-  else if (id === "dNew") newForm();
-  else if (id === "nSave") saveNew();
-  else if (id === "nX") $("dForm").innerHTML = "";
-  const rm = e.target.closest("[data-rm]");
-  if (rm) { log[day] = (log[day] || []).filter(x => x.id !== rm.dataset.rm); if (!log[day].length) delete log[day]; store("pl8-diet", log); render() }
-});
-$("dQ").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); const l = $("dRes")._list; if (l?.length) choose(l[0]); else online() } });
-
-// Called by the backup restore in index.html after it merges diet data.
-window.dietReload = () => { log = load("pl8-diet", {}); mine = load("pl8-foods", []); tgt = load("pl8-diet-tgt", {}); render() };
-window.dietRender = render;
-render();
-}
+] as Row[]).map(a => ({ n: a[0], k: a[1] * 100, p: a[2] * 100, c: a[3] * 100, f: a[4] * 100, sl: a[5], sg: 1, u: a[5], src: "chain" }));
