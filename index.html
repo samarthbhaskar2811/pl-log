@@ -389,7 +389,12 @@ $("imp").addEventListener("change",async e=>{
   }catch(err){bk("Couldn't restore: "+(err?.message||"unreadable file")+".")}
 });
 route();
-if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+if("serviceWorker"in navigator){
+  // A new version takes over in the background; reload once so it shows straight away (not on first install).
+  const had=!!navigator.serviceWorker.controller;let reloaded=false;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
+  navigator.serviceWorker.register("sw.js").then(r=>document.addEventListener("visibilitychange",()=>{if(!document.hidden)r.update().catch(()=>{})})).catch(()=>{});
+}
 
 $("weeks").addEventListener("click",e=>{const b=e.target.closest("[data-w]");if(!b)return;sel.w=+b.dataset.w;dirty=false;renderTabs();renderSheet()});
 $("days").addEventListener("click",e=>{const b=e.target.closest("[data-d]");if(!b)return;sel.d=+b.dataset.d;dirty=false;renderTabs();renderSheet()});
