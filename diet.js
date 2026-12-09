@@ -29,7 +29,7 @@ const BASE = [
   ["Mutton / goat, cooked, with bone", 100, 18.9, 0.0, 2.1, "piece", 60],
   ["Mutton curry, with bone", 136, 11.0, 3.4, 8.5, "bowl", 250],
   ["Mutton biryani, with bone", 170, 8.3, 19.3, 6.9, "plate", 300],
-  // Frozen snacks, per 100 g as sold (frozen). Frying adds oil: roughly +5 g fat per 100 g when deep-fried.
+  // Frozen snacks, per 100 g as sold (frozen). Air-fried without oil, the label values hold: log the frozen weight.
   // McCain India (mccainindia.com product pages)
   ["McCain French Fries", 142, 2.9, 24.6, 3.5, "serving", 100],
   ["McCain Smiles", 197, 3.5, 30, 7, "smile", 10],
