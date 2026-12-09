@@ -2,7 +2,7 @@
 .plates{touch-action:pan-y;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(var(--spacing-3),3vw,var(--spacing-8));max-width:34rem}
 .plate{all:unset;cursor:pointer;display:block;perspective:50rem;-webkit-tap-highlight-color:transparent}
 .plate:focus-visible .face{outline:2px solid var(--color-text-primary);outline-offset:3px}
-.plates .tilt,.plates .roll,.plates .disc,.plates .face,.plates .rim{display:block}
+.plates .tilt,.plates .roll,.plates .disc,.plates .face,.plates .rim,.plates .ear{display:block}
 .tilt{transform-style:preserve-3d;transform:rotateX(var(--rx,8deg)) rotateY(var(--ry,-14deg));transition:transform .5s cubic-bezier(.2,.8,.2,1)}
 .roll{transform-style:preserve-3d}
 .disc{position:relative;aspect-ratio:1;transform-style:preserve-3d;transition:transform .7s ease-in-out}
@@ -17,6 +17,10 @@
  box-shadow:inset 0 0 0 4px color-mix(in srgb,var(--pt) 15%,transparent),inset 0 -6px 14px color-mix(in srgb,var(--pt) 30%,transparent),var(--shadow-med);
  transition:visibility 0s .35s}
 .face.back{transform:rotateY(180deg) translateZ(6px)}
+/* Bear ears on every plate. */
+.ear{position:absolute;top:-6%;left:4%;width:32%;aspect-ratio:1;border-radius:var(--radius-full);transform:translateZ(5px);
+ background:radial-gradient(circle,color-mix(in srgb,var(--pt) 30%,var(--pc)) 0 42%,var(--pc) 44%);box-shadow:var(--shadow-low)}
+.ear.r{left:auto;right:4%}
 /* iOS Safari ignores backface-visibility here, so the faces swap at the half-turn instead. */
 .face.back,.plate[aria-pressed=true] .face:not(.back){visibility:hidden}.plate[aria-pressed=true] .face.back{visibility:visible}
 .face b{position:absolute;left:0;right:0;top:61%;font:600 clamp(1.5rem,6.6vw,2.5rem)/.9 var(--font-family-heading);font-variant-numeric:tabular-nums}

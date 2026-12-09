@@ -16,6 +16,7 @@ import { Grid } from "@astryxdesign/core/Grid";
 import { Divider } from "@astryxdesign/core/Divider";
 import { Table } from "@astryxdesign/core/Table";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
+import Critter from "./Critter";
 import {
   DAYS, DAY, LIFT, PHASE, W8, key, today, dayAgo, pct, e1, mid, r25, rows, lifts, liftName, accs, ordered, currentMax, maxHistory,
   lastWeight, weekly, bestText, nextOpen, autoMet, sessionKcal, type Lift, type Session, type Cfg, type SetVal, type SetRow,
@@ -91,10 +92,13 @@ export default function Training() {
     <VStack gap={0}>
       <VStack as="header" style={{ background: "var(--color-background-muted)", borderEndStartRadius: "var(--radius-page)", borderEndEndRadius: "var(--radius-page)", paddingTop: "calc(var(--spacing-10) + env(safe-area-inset-top))", paddingBottom: "var(--spacing-6)", paddingInline: "var(--spacing-4)", boxShadow: "var(--shadow-med)" }}>
         <VStack gap={5} maxWidth={760} style={{ marginInline: "auto" }}>
-          <VStack gap={2}>
-            <Heading level={1} type="display-2">8-week powerlifting log</Heading>
-            <Text type="supporting">DUP with RPE loading, 6 days a week. Log your sets and session time; maxes and calories are estimated as you go.</Text>
-          </VStack>
+          <HStack gap={3} align="end">
+            <VStack gap={2} style={{ flex: 1, minWidth: 0 }}>
+              <Heading level={1}>8-week powerlifting log</Heading>
+              <Text type="supporting">DUP with RPE loading, 6 days a week. Log your sets and session time; maxes and calories are estimated as you go.</Text>
+            </VStack>
+            <Critter kind="panda" pose="lift" size={92} />
+          </HStack>
           <Plates data={plates} />
           <Text type="supporting">Estimated one-rep maxes. Tap a plate to see how far it has moved.</Text>
         </VStack>
@@ -124,7 +128,7 @@ export default function Training() {
               <Text type="supporting">Week {w} · {PHASE(w)}{s ? " · logged " + s.date : ""}</Text>
             </HStack>
             <Divider />
-            {!L ? <EmptyState title="Rest day" description="Week 8 Friday is off before Saturday's test. Eat, sleep, stay loose." /> : L.map(k => {
+            {!L ? <EmptyState icon={<Critter kind="panda" pose="sleep" size={110} />} title="Rest day" description="Week 8 Friday is off before Saturday's test. Eat, sleep, stay loose." /> : L.map(k => {
               const lf = LIFT[k], R = plan(k, w), max = lf.t ? currentMax(sessions, lf.t) : null, lw = lastWeight(sessions, k);
               let topSug: number | null = null;
               const sug = R.map((x, i) => { let v: number | null = null;
@@ -202,7 +206,10 @@ export default function Training() {
               <Button variant="primary" size="lg" label="Save session" onClick={save} />
               {s ? <Button variant="destructive" size="lg" label={armed ? "Tap again to delete" : "Delete log"} onClick={del} /> : null}
             </HStack>
-            <Text type="supporting" aria-live="polite">{status}</Text>
+            <HStack gap={2} align="center">
+              {status.startsWith("Saved ") ? <Critter kind="bear" pose="wave" size={48} /> : null}
+              <Text type="supporting" aria-live="polite">{status}</Text>
+            </HStack>
             <Text type="supporting" size="xsm">Calories = MET × your resting burn per hour × hours. Auto effort weights the 2024 Compendium of Physical Activities values by the sets you log: squat and deadlift work 5.0, bench, upper-body and isolation work 3.5. RPE is not used because studies find intensity and closeness to failure change session calories little. With your age, resting burn comes from the revised Harris-Benedict equation instead of the standard 1 kcal/kg/h, which overstates it at higher bodyweights. Treat this as a rough estimate.</Text>
           </VStack>
         </Card>
@@ -231,7 +238,7 @@ export default function Training() {
             <Text type="supporting"><Text weight="semibold" color="primary">{tk.toLocaleString()}</Text> kcal est.</Text>
           </HStack>
           <Table<Session & { id: string }> density="compact" idKey="id" data={S.slice().reverse().map(x => ({ ...x, id: key(x.week, x.day) }))}
-            emptyState={<EmptyState title="No sessions logged yet" description="Fill in today's sheet and press Save session." isCompact />}
+            emptyState={<EmptyState icon={<Critter kind="bear" pose="wave" size={80} />} title="No sessions logged yet" description="Fill in today's sheet and press Save session." isCompact />}
             columns={[
               { key: "id", header: "Session", renderCell: x => <VStack gap={0.5}><Text weight="medium">W{x.week} {DAYS[x.day] ?? ""}</Text><Text type="supporting">{x.date}</Text></VStack> },
               { key: "lifts", header: "Best e1RM", renderCell: x => <VStack gap={0.5}><Text>{bestText(x) || "—"}</Text>{x.notes ? <Text type="supporting">{x.notes}</Text> : null}</VStack> },

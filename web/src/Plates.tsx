@@ -24,6 +24,7 @@ export default function Plates({ data }: { data: PlateData[] }) {
           <button key={t} type="button" className={"plate " + t.toLowerCase() + (cur ? "" : " noval")} aria-pressed={!!flip[t]}
             aria-label={`${t} e1RM ${cur ? Math.round(cur) + " kg" : "not estimated yet"}. ${back}.`} onClick={() => setFlip(f => ({ ...f, [t]: !f[t] }))}>
             <span className="tilt"><span className="roll"><span className="disc" aria-hidden="true">
+              <span className="ear" /><span className="ear r" />
               <span className="rim" /><span className="rim" /><span className="rim" />
               <span className="face"><span className="lab">{t}</span><b>{cur ? <>{Math.round(cur)}<small>kg</small></> : "—"}</b></span>
               <span className="face back"><span className="lab">{d === null ? back : "since first"}</span><b>{d === null ? "—" : <>{(d >= 0 ? "+" : "") + d}<small>kg</small></>}</b></span>

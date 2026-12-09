@@ -1,0 +1,10 @@
+/* Small idle loops for the mascots; the panda's press runs a few reps, then racks. */
+.critter{flex:none;overflow:visible;filter:drop-shadow(0 0 1.5px var(--color-border-emphasized))}
+.critter.lift .bar{animation:press 1.1s ease-in-out 3 .9s}
+@keyframes press{50%{transform:translateY(14px)}}
+.critter.wave .paw{transform-origin:82px 92px;animation:wave 1.2s ease-in-out 2 .4s}
+@keyframes wave{25%,75%{transform:rotate(-14deg)}50%{transform:rotate(8deg)}}
+.critter.sleep .zz{animation:zz 2.4s ease-in-out infinite}
+@keyframes zz{50%{opacity:.35;transform:translateY(-3px)}}
+.critter .steam{animation:zz 2s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.critter *{animation:none!important}}

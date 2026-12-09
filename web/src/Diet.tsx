@@ -16,12 +16,13 @@ import { List, ListItem } from "@astryxdesign/core/List";
 import { MetadataList, MetadataListItem } from "@astryxdesign/core/MetadataList";
 import { Table, pixel } from "@astryxdesign/core/Table";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
+import Critter from "./Critter";
 import type { Food } from "./logic/foods";
 import { type Entry, type Tgt, r1, num, defaults, targets, totals, workoutBurn, body, maint, amount, perText, search, searchOnline } from "./logic/diet";
 import { readLS, writeLS } from "./logic/store";
 import { today } from "./logic/program";
 
-const VERSION = "Version 13 · Astryx redesign";
+const VERSION = "Version 14 · bears and pandas";
 
 export default function Diet() {
   const [log, setLog] = useState(() => readLS<Record<string, Entry[]>>("pl8-diet", {}));
@@ -74,11 +75,14 @@ export default function Diet() {
     <VStack gap={0}>
       <VStack as="header" gap={4} style={{ background: "var(--color-background-muted)", borderEndStartRadius: "var(--radius-page)", borderEndEndRadius: "var(--radius-page)", paddingTop: "calc(var(--spacing-10) + env(safe-area-inset-top))", paddingBottom: "var(--spacing-6)", paddingInline: "var(--spacing-4)", boxShadow: "var(--shadow-med)" }}>
         <VStack gap={4} maxWidth={760} style={{ marginInline: "auto", width: "100%" }}>
-          <VStack gap={2}>
-            <Heading level={1} type="display-2">Diet</Heading>
-            <Text type="supporting">Add what you eat; calories and macros are worked out from the food database.</Text>
-            <Text type="supporting" size="xsm">{VERSION}</Text>
-          </VStack>
+          <HStack gap={3} align="end">
+            <VStack gap={2} style={{ flex: 1, minWidth: 0 }}>
+              <Heading level={1}>Diet</Heading>
+              <Text type="supporting">Add what you eat; calories and macros are worked out from the food database.</Text>
+              <Text type="supporting" size="xsm">{VERSION}</Text>
+            </VStack>
+            <Critter kind="bear" pose="eat" size={92} />
+          </HStack>
           <DateInput label="Day" value={day as never} onChange={v => { setDay(v || today()); setPick(null) }} width="16rem" />
         </VStack>
       </VStack>
@@ -148,7 +152,7 @@ export default function Diet() {
         <VStack gap={3}>
           <Heading level={2}>Eaten {dayLbl}</Heading>
           <Table<Entry> density="compact" idKey="id" data={list}
-            emptyState={<EmptyState title="Nothing logged for this day yet" description="Search above to add your first food." isCompact />}
+            emptyState={<EmptyState icon={<Critter kind="panda" pose="eat" size={80} />} title="Nothing logged for this day yet" description="Search above to add your first food." isCompact />}
             columns={[
               { key: "n", header: "Food", renderCell: e => <VStack gap={0.5}><Text>{e.n}</Text><Text type="supporting" size="xsm">{amount(e.g, e)} · P {r1(e.p)} · C {r1(e.c)} · F {r1(e.f)}</Text></VStack> },
               { key: "k", header: "kcal", width: pixel(64), renderCell: e => <Text weight="semibold" hasTabularNumbers>{Math.round(e.k)}</Text> },
