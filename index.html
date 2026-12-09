@@ -48,7 +48,7 @@ header input{background:#0e0f11;color:var(--chalk);border-color:#3a3e45}
 .plate:focus-visible .face{outline:3px solid #fff;outline-offset:3px}
 .tilt{transform-style:preserve-3d;transform:rotateX(var(--rx,8deg)) rotateY(var(--ry,-14deg));transition:transform .5s cubic-bezier(.2,.8,.2,1)}
 .roll{transform-style:preserve-3d}
-.disc{position:relative;aspect-ratio:1;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.3,1.4,.4,1)}
+.disc{position:relative;aspect-ratio:1;transform-style:preserve-3d;transition:transform .7s ease-in-out}
 .plate[aria-pressed=true] .disc{transform:rotateY(180deg)}
 .face,.rim{position:absolute;inset:0;border-radius:50%}
 .rim{background:var(--pc-d)}
@@ -60,6 +60,8 @@ header input{background:#0e0f11;color:var(--chalk);border-color:#3a3e45}
   radial-gradient(circle at 35% 28%,#ffffff40,transparent 55%),var(--pc);
  box-shadow:inset 0 0 0 4px #0002,inset 0 -6px 14px #0004}
 .face.back{transform:rotateY(180deg) translateZ(6px)}
+/* iOS Safari ignores backface-visibility here, so swap faces at the half-turn (0.35 s of 0.7 s) instead. */
+.face{transition:visibility 0s .35s}.face.back,.plate[aria-pressed=true] .face:not(.back){visibility:hidden}.plate[aria-pressed=true] .face.back{visibility:visible}
 .face b{position:absolute;left:0;right:0;top:61%;font:800 clamp(24px,6.6vw,40px)/.9 var(--disp);font-variant-numeric:tabular-nums;text-shadow:0 2px 0 #0004}
 .face b small{font-size:.45em;margin-left:2px}
 .face span{font:600 clamp(11px,2.8vw,14px)/1.1 Barlow,sans-serif;position:absolute;top:22%;left:0;right:0;opacity:.95}
@@ -67,7 +69,7 @@ header input{background:#0e0f11;color:var(--chalk);border-color:#3a3e45}
 .face.back b{top:61%}
 .plate.squat{--pc:#d7262e;--pc-d:#8e1218}.plate.bench{--pc:#2457d6;--pc-d:#13348a}.plate.deadlift{--pc:#f2c014;--pc-d:#a88300}
 .plate.deadlift .face{color:#1b1d20}.plate.deadlift .face b{text-shadow:0 2px 0 #fff5}
-.plate.empty .face{filter:saturate(.35) brightness(.8)}
+.plate.noval .face{filter:saturate(.35) brightness(.8)}
 .hint{font-size:13px;color:#8d939b;margin:12px 0 0}
 
 /* Rubber keys: press down on tap */
@@ -289,7 +291,7 @@ function renderMaxes(){
     const vals=[];for(const s of ordered())for(const[k,sets]of Object.entries(s.lifts||{}))if(LIFT[k]?.t===t){const b=Math.max(0,...sets.map(x=>e1(x.w,x.r,x.rpe)||0));if(b)vals.push(b)}
     const cur=vals.at(-1),d=vals.length>1?Math.round(cur)-Math.round(vals[0]):null;
     const back=d===null?(cur?"First estimate":"Log a top set to estimate"):(d>=0?"+":"")+d+" kg since first";
-    return `<button type="button" class="plate ${t.toLowerCase()}${cur?"":" empty"}" aria-pressed="false" aria-label="${t} e1RM ${cur?Math.round(cur)+" kg":"not estimated yet"}. ${back}."><div class="tilt"><div class="roll"><div class="disc" aria-hidden="true">
+    return `<button type="button" class="plate ${t.toLowerCase()}${cur?"":" noval"}" aria-pressed="false" aria-label="${t} e1RM ${cur?Math.round(cur)+" kg":"not estimated yet"}. ${back}."><div class="tilt"><div class="roll"><div class="disc" aria-hidden="true">
       <div class="rim"></div><div class="rim"></div><div class="rim"></div>
       <div class="face"><span>${t}</span><b>${cur?Math.round(cur)+"<small>kg</small>":"—"}</b></div>
       <div class="face back"><i>${d===null?esc(back):"since first"}</i><b>${d===null?"—":(d>=0?"+":"")+d+"<small>kg</small>"}</b></div></div></div></div></button>`}).join("");
