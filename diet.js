@@ -296,6 +296,8 @@ const BASE = [
   ["Galouti kebab", 270, 16, 6, 20, "piece", 40],
   ["Tangdi kebab", 190, 23, 3, 9.5, "leg", 110],
   ["Chicken kathi roll", 230, 12, 25, 9, "roll", 200],
+  ["Delhi street chicken shawarma, small", 230, 11, 24, 10, "roll", 150],
+  ["Delhi street chicken shawarma, large / double chicken", 230, 14, 20, 10.5, "roll", 250],
   ["Egg roll", 230, 9, 26, 10, "roll", 150],
   ["Chicken momos, fried", 260, 9, 26, 13, "momo", 30],
   ["Chicken fried rice", 170, 7, 24, 5, "plate", 300],
