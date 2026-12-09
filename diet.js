@@ -670,10 +670,14 @@ function bar(label, val, goal, unitTxt, color) {
   const pct = goal ? Math.min(100, val / goal * 100) : 0;
   return `<div class="dbar"><div class="dbl"><span>${label}</span><b>${Math.round(val)}${goal ? " / " + goal : ""} ${unitTxt}</b></div><div class="dtr"><i style="width:${pct}%;background:${color}"></i></div></div>`;
 }
+// Calories burned in training sessions logged with this date (Training tab estimate).
+function workoutBurn(d) { return Object.values(load("pl8-log", {}).sessions || {}).filter(s => s && s.date === d).reduce((a, s) => a + (+s.kcal || 0), 0) }
 function renderTotals() {
-  const t = totals(log[day] || []), g = targets(), kc = t.k || 1;
-  $("dTot").innerHTML = `<div class="dbig"><span class="kcal" style="font-size:clamp(48px,8vw,72px)">${Math.round(t.k)}<small>kcal</small></span><span class="f">${t.k >= g.kcal ? "Target reached" : Math.round(g.kcal - t.k) + " kcal left of " + g.kcal}</span></div>` +
-    bar("Calories", t.k, g.kcal, "kcal", "var(--red)") + bar("Protein", t.p, g.pro, "g", "var(--blue)") +
+  const t = totals(log[day] || []), g = targets(), kc = t.k || 1, burn = workoutBurn(day), goal = g.kcal + burn;
+  $("dTot").innerHTML = `<div class="dbig"><span class="kcal" style="font-size:clamp(48px,8vw,72px)">${Math.round(t.k)}<small>kcal</small></span><span class="f">${t.k >= goal ? "Target reached" : Math.round(goal - t.k) + " kcal left of " + goal}${burn ? ` (${g.kcal} + ${burn} burned training)` : ""}</span></div>` +
+    `<div class="dbl" style="margin:8px 0 4px"><span>Burned in workout${burn ? "" : " (no session logged for this day)"}</span><b>${burn} kcal</b></div>` +
+    `<div class="dbl" style="margin-bottom:12px"><span>Net (eaten − burned)</span><b>${Math.round(t.k - burn)} kcal</b></div>` +
+    bar("Calories", t.k, goal, "kcal", "var(--red)") + bar("Protein", t.p, g.pro, "g", "var(--blue)") +
     bar(t.c > g.carb ? "Carbs: over limit" : "Carbs (limit)", t.c, g.carb, `g · ${Math.round(t.c * 4 / kc * 100)}% of kcal`, t.c > g.carb ? "var(--red)" : "var(--mute)") + bar("Fat", t.f, g.fat, `g · ${Math.round(t.f * 9 / kc * 100)}% of kcal`, "var(--mute)");
 }
 function renderList() {
