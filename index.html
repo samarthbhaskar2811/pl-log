@@ -130,10 +130,10 @@ pre,.scroll{overflow-x:auto}
           <option value="5">Moderate: typical heavy session (MET 5.0)</option>
           <option value="6">Vigorous: short rests, high volume (MET 6.0)</option>
         </select></label>
-      <div class="two" style="margin-top:10px">
-        <label>Date<input id="date" type="date"></label>
-        <label>Notes<input id="notes" type="text" maxlength="300" placeholder="Sleep, aches, cues"></label>
-      </div>
+      <label style="margin-top:10px">Notes<input id="notes" type="text" maxlength="300" placeholder="Sleep, aches, cues"></label>
+      <div class="lbl" style="margin-top:14px">Workout done on</div>
+      <div class="tabs" id="when"><button type="button" data-ago="0">Today</button><button type="button" data-ago="1">Yesterday</button></div>
+      <label>Or pick a date<input id="date" type="date"></label>
       <div class="actions"><button class="btn go" id="save">Save session</button><button class="btn" id="del" hidden>Delete log</button></div>
       <div class="status" id="status">Loading…</div>
       <p class="note">Calories = MET × your resting burn per hour × hours. Auto effort weights the 2024 Compendium of Physical Activities values by the sets you log: squat and deadlift work 5.0, bench, upper-body and isolation work 3.5. RPE is not used because studies find intensity and closeness to failure change session calories little. With your age, resting burn comes from the revised Harris-Benedict equation instead of the standard 1 kcal/kg/h, which overstates it at higher bodyweights. Lab methods miss some anaerobic energy, so treat this as a rough estimate.</p>
@@ -189,6 +189,9 @@ const W8={0:"Taper: openers",1:"Taper: bench opener",2:"Taper: deadlift opener",
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const key=(w,d)=>"w"+w+"-d"+d;
+const dayAgo=n=>{const t=new Date();t.setDate(t.getDate()-n);return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")};
+// Highlight Today/Yesterday when the date field matches; the Diet tab counts the burn on this date.
+function syncWhen(){document.querySelectorAll("#when button").forEach(b=>b.setAttribute("aria-pressed",String($("date").value===dayAgo(+b.dataset.ago))))}
 const today=()=>{const t=new Date();return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")};
 
 // RTS-style chart: % of 1RM depends on reps + reps-in-reserve (10 − RPE).
@@ -266,7 +269,7 @@ function renderSheet(){
 function extraRow(k,i,v={}){return `<tr><td class="n">Set ${i+1}</td><td><input data-k="${k}" data-i="${i}" data-f="w" type="number" inputmode="decimal" step="0.5" min="0" aria-label="set ${i+1} weight" placeholder="kg" value="${esc(v.w??"")}"></td><td><input data-k="${k}" data-i="${i}" data-f="r" type="number" inputmode="numeric" min="0" aria-label="reps" value="${esc(v.r??"")}"></td><td><input data-k="${k}" data-i="${i}" data-f="rpe" type="number" inputmode="decimal" step="0.5" min="5" max="10" aria-label="RPE" value="${esc(v.rpe??"")}"></td><td class="e" data-e="${k}-${i}"></td></tr>`}
 function fillPanel(s){
   $("dur").value=s?.dur??"";$("bw").value=s?.bw??cfg.bw;$("ht").value=s?.ht??cfg.ht??"";$("age").value=s?.age??cfg.age??"";$("met").value=String(s?.metMode??s?.met??cfg.met);
-  $("date").value=s?.date??today();$("notes").value=s?.notes??"";$("del").hidden=!s;armed=false;$("del").textContent="Delete log";calc();
+  $("date").value=s?.date??today();syncWhen();$("notes").value=s?.notes??"";$("del").hidden=!s;armed=false;$("del").textContent="Delete log";calc();
 }
 // Effort from the lift mix, using 2024 Compendium codes: squat/deadlift-type sets 5.0 (02052),
 // bench, upper-body and isolation sets 3.5 (02054). RPE is left out: studies find load and
@@ -389,6 +392,8 @@ $("imp").addEventListener("change",async e=>{
   }catch(err){bk("Couldn't restore: "+(err?.message||"unreadable file")+".")}
 });
 route();
+$("when").addEventListener("click",e=>{const b=e.target.closest("button[data-ago]");if(!b)return;$("date").value=dayAgo(+b.dataset.ago);dirty=true;syncWhen()});
+$("date").addEventListener("change",syncWhen);
 if("serviceWorker"in navigator){
   // A new version takes over in the background; reload once so it shows straight away (not on first install).
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
@@ -406,7 +411,7 @@ $("save").addEventListener("click",async()=>{
   try{
     await write(k,doc);
     if(doc.bw!==cfg.bw||doc.ht!==cfg.ht||doc.age!==cfg.age||doc.metMode!==String(cfg.met)){cfg={bw:doc.bw,ht:doc.ht,age:doc.age,met:doc.metMode};if(col)await col.doc("settings").set(cfg);else localSave()}
-    dirty=false;status(`Saved ${DAYS[sel.d]}, week ${sel.w}: ${doc.kcal} kcal.`);$("kcal").classList.remove("flash");void $("kcal").offsetWidth;$("kcal").classList.add("flash");$("del").hidden=false;
+    dirty=false;status(`Saved ${DAYS[sel.d]}, week ${sel.w}: ${doc.kcal} kcal, counted in Diet on ${doc.date===today()?"today":doc.date===dayAgo(1)?"yesterday":doc.date}.`);$("kcal").classList.remove("flash");void $("kcal").offsetWidth;$("kcal").classList.add("flash");$("del").hidden=false;
   }catch(e){status(e?.code==="quota_exceeded"?"Storage is full; delete old logs.":"Couldn't save ("+(e?.code||e?.message||"error")+"). Your entries are still on screen.")}
   $("save").disabled=false;
 });
