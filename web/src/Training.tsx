@@ -233,12 +233,9 @@ export default function Training() {
           <Table<Session & { id: string }> density="compact" idKey="id" data={S.slice().reverse().map(x => ({ ...x, id: key(x.week, x.day) }))}
             emptyState={<EmptyState title="No sessions logged yet" description="Fill in today's sheet and press Save session." isCompact />}
             columns={[
-              { key: "id", header: "Session", renderCell: x => `W${x.week} ${DAYS[x.day] ?? ""}` },
-              { key: "date", header: "Date" },
-              { key: "dur", header: "Time", renderCell: x => `${+x.dur || 0} min` },
-              { key: "kcal", header: "kcal", renderCell: x => String(+x.kcal || 0) },
-              { key: "lifts", header: "Best e1RM", renderCell: x => bestText(x) || "—" },
-              { key: "notes", header: "Notes", renderCell: x => x.notes || "" },
+              { key: "id", header: "Session", renderCell: x => <VStack gap={0.5}><Text weight="medium">W{x.week} {DAYS[x.day] ?? ""}</Text><Text type="supporting">{x.date}</Text></VStack> },
+              { key: "lifts", header: "Best e1RM", renderCell: x => <VStack gap={0.5}><Text>{bestText(x) || "—"}</Text>{x.notes ? <Text type="supporting">{x.notes}</Text> : null}</VStack> },
+              { key: "kcal", header: "Energy", renderCell: x => <VStack gap={0.5}><Text hasTabularNumbers>{+x.kcal || 0} kcal</Text><Text type="supporting">{+x.dur || 0} min</Text></VStack> },
             ]} />
         </VStack>
 

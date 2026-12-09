@@ -13,7 +13,9 @@ export default function App() {
   useEffect(() => { const f = () => { setV(view()); scrollTo(0, 0) }; addEventListener("hashchange", f); return () => removeEventListener("hashchange", f) }, []);
   return (
     <VStack gap={0} style={{ minHeight: "100dvh", paddingBottom: "calc(var(--spacing-10) * 2 + env(safe-area-inset-bottom))" }}>
-      {v === "diet" ? <Diet /> : <Training />}
+      {/* Training stays mounted so unsaved sets survive a look at Diet; Diet mounts fresh to re-read storage. */}
+      <VStack gap={0} style={v === "diet" ? { display: "none" } : undefined}><Training /></VStack>
+      {v === "diet" ? <Diet /> : null}
       <VStack as="nav" aria-label="Sections" style={{ position: "fixed", insetInline: 0, bottom: 0, zIndex: 5, paddingInline: "var(--spacing-4)", paddingBottom: "calc(var(--spacing-3) + env(safe-area-inset-bottom))" }}>
         <Card elevation="high" padding={1} maxWidth={440} style={{ marginInline: "auto", width: "100%" }}>
           <SegmentedControl label="Sections" layout="fill" size="lg" value={v} onChange={x => { location.hash = x }}>
