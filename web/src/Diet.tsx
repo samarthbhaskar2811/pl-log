@@ -23,7 +23,7 @@ import { type Entry, type Tgt, r1, num, defaults, targets, totals, workoutBurn, 
 import { readLS, writeLS } from "./logic/store";
 import { today } from "./logic/program";
 
-const VERSION = "Version 15 · vivid";
+const VERSION = "Version 16 · forest green";
 
 export default function Diet() {
   const [log, setLog] = useState(() => readLS<Record<string, Entry[]>>("pl8-diet", {}));
@@ -74,7 +74,7 @@ export default function Diet() {
 
   return (
     <VStack gap={0}>
-      <VStack as="header" gap={4} style={{ background: "radial-gradient(55% 90% at 10% 10%, color-mix(in srgb, var(--color-background-red) 38%, transparent), transparent 70%), radial-gradient(50% 80% at 90% 0%, color-mix(in srgb, var(--color-background-blue) 38%, transparent), transparent 70%), radial-gradient(60% 90% at 50% 100%, color-mix(in srgb, var(--color-accent) 45%, transparent), transparent 70%), var(--color-background-muted)", backgroundSize: "170% 170%, 170% 170%, 170% 170%, auto", animation: "aurora 18s ease-in-out infinite alternate", borderEndStartRadius: "var(--radius-page)", borderEndEndRadius: "var(--radius-page)", paddingTop: "calc(var(--spacing-10) + env(safe-area-inset-top))", paddingBottom: "var(--spacing-6)", paddingInline: "var(--spacing-4)", boxShadow: "var(--shadow-med)" }}>
+      <VStack as="header" gap={4} style={{ background: "radial-gradient(55% 90% at 10% 10%, color-mix(in srgb, var(--color-background-green) 40%, transparent), transparent 70%), radial-gradient(50% 80% at 90% 0%, color-mix(in srgb, var(--color-background-teal) 35%, transparent), transparent 70%), radial-gradient(60% 90% at 50% 100%, color-mix(in srgb, var(--color-accent) 45%, transparent), transparent 70%), linear-gradient(160deg, #0f3a25, #072016)", backgroundSize: "170% 170%, 170% 170%, 170% 170%, auto", animation: "aurora 18s ease-in-out infinite alternate", borderEndStartRadius: "var(--radius-page)", borderEndEndRadius: "var(--radius-page)", paddingTop: "calc(var(--spacing-10) + env(safe-area-inset-top))", paddingBottom: "var(--spacing-6)", paddingInline: "var(--spacing-4)", boxShadow: "var(--shadow-med)" }}>
         <VStack gap={4} maxWidth={1600} style={{ marginInline: "auto", width: "100%" }}>
           <HStack gap={3} align="end">
             <VStack gap={2} style={{ flex: 1, minWidth: 0 }}>

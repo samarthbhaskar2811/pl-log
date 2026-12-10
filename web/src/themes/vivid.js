@@ -114,19 +114,19 @@ export const vividTheme = {
     "--color-syntax-diff-header": "transparent",
     "--color-syntax-added-marker": "#a3c987",
     "--color-syntax-removed-marker": "#d97580",
-    "--color-accent": "light-dark(#8b5cff, #8b5cff)",
-    "--color-accent-muted": "light-dark(#8b5cff33, #8b5cff33)",
+    "--color-accent": "light-dark(#1fbf73, #1fbf73)",
+    "--color-accent-muted": "light-dark(#1fbf7333, #1fbf7333)",
     "--color-neutral": "#e8f1f61a",
-    "--color-background-surface": "light-dark(#0d0a1f, #0d0a1f)",
-    "--color-background-body": "light-dark(#0d0a1f, #0d0a1f)",
+    "--color-background-surface": "light-dark(#03140c, #03140c)",
+    "--color-background-body": "light-dark(#03140c, #03140c)",
     "--color-overlay": "#101314cc",
     "--color-overlay-hover": "#e8f1f60d",
     "--color-overlay-pressed": "#e8f1f61a",
-    "--color-background-muted": "light-dark(#251b52, #251b52)",
-    "--color-text-primary": "light-dark(#f6f3ff, #f6f3ff)",
-    "--color-text-secondary": "light-dark(#b9b0e8, #b9b0e8)",
+    "--color-background-muted": "light-dark(#0f3522, #0f3522)",
+    "--color-text-primary": "light-dark(#eefff5, #eefff5)",
+    "--color-text-secondary": "light-dark(#a3d1b6, #a3d1b6)",
     "--color-text-disabled": "#495056",
-    "--color-text-accent": "light-dark(#c4a8ff, #c4a8ff)",
+    "--color-text-accent": "light-dark(#6ff0aa, #6ff0aa)",
     "--color-on-dark": "#e8f1f6",
     "--color-on-light": "#101314",
     "--color-on-accent": "light-dark(#ffffff, #ffffff)",
@@ -148,8 +148,8 @@ export const vividTheme = {
     "--color-icon-primary": "#e8f1f6",
     "--color-icon-secondary": "#96a0ab",
     "--color-icon-disabled": "#495056",
-    "--color-background-card": "light-dark(#191338, #191338)",
-    "--color-background-popover": "light-dark(#251b52, #251b52)",
+    "--color-background-card": "light-dark(#0a2618, #0a2618)",
+    "--color-background-popover": "light-dark(#0f3522, #0f3522)",
     "--color-background-inverted": "#e8f1f6",
     "--color-success": "light-dark(#3ee08f, #3ee08f)",
     "--color-success-muted": "#b3c79a",
@@ -158,9 +158,9 @@ export const vividTheme = {
     "--color-error-muted": "#c6a6a2",
     "--color-warning": "light-dark(#ffc93c, #ffc93c)",
     "--color-warning-muted": "#d3c490",
-    "--color-border": "light-dark(#c9c2ff26, #c9c2ff26)",
-    "--color-border-emphasized": "light-dark(#4a3c8f, #4a3c8f)",
-    "--color-border-control": "light-dark(#6a5bb8, #6a5bb8)",
+    "--color-border": "light-dark(#b8ffd826, #b8ffd826)",
+    "--color-border-emphasized": "light-dark(#1f5c3e, #1f5c3e)",
+    "--color-border-control": "light-dark(#2f7d56, #2f7d56)",
     "--color-skeleton": "#495056",
     "--color-shadow": "#0000004d",
     "--color-tint-hover": "#ffffff",
@@ -337,10 +337,10 @@ export const vividTheme = {
       },
       "base": {
         "backgroundImage": "linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.04) 55%, rgba(0,0,0,.16))",
-        "boxShadow": "inset 0 1px 0 rgba(255,255,255,.35), inset 0 -2px 0 rgba(0,0,0,.28), 0 4px 0 #120c2e, 0 8px 18px rgba(0,0,0,.45)"
+        "boxShadow": "inset 0 1px 0 rgba(255,255,255,.35), inset 0 -2px 0 rgba(0,0,0,.28), 0 4px 0 #021009, 0 8px 18px rgba(0,0,0,.45)"
       },
       "variant:primary": {
-        "boxShadow": "inset 0 1px 0 rgba(255,255,255,.45), inset 0 -2px 0 rgba(0,0,0,.25), 0 4px 0 #4a24b8, 0 10px 24px rgba(139,92,255,.45)"
+        "boxShadow": "inset 0 1px 0 rgba(255,255,255,.45), inset 0 -2px 0 rgba(0,0,0,.25), 0 4px 0 #0b6b3c, 0 10px 24px rgba(31,191,115,.45)"
       }
     },
     "selector": {
@@ -435,8 +435,8 @@ export const vividTheme = {
       "base": {
         "padding": "var(--spacing-3)",
         "borderRadius": "var(--radius-container)",
-        "backgroundImage": "linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,0) 40%)",
-        "boxShadow": "inset 0 1px 0 rgba(255,255,255,.12), 0 2px 0 #0a0718, 0 18px 40px -12px rgba(0,0,0,.7), 0 6px 14px rgba(0,0,0,.35)"
+        "backgroundImage": "linear-gradient(160deg, rgba(90,240,160,.10), rgba(90,240,160,0) 45%, rgba(0,0,0,.18))",
+        "boxShadow": "inset 0 1px 0 rgba(255,255,255,.12), 0 2px 0 #010a05, 0 18px 40px -12px rgba(0,0,0,.7), 0 6px 14px rgba(0,0,0,.35)"
       },
       "variant:default": {
         "--color-text-primary": "#e8f1f6",
@@ -610,7 +610,7 @@ export const vividTheme = {
         "--color-text-secondary": "#96a0ab",
         "--color-text-accent": "#e8f1f6",
         "backgroundImage": "linear-gradient(180deg, rgba(255,255,255,.2), rgba(255,255,255,0) 60%)",
-        "boxShadow": "inset 0 1px 0 rgba(255,255,255,.35), 0 3px 0 #120c2e, 0 6px 14px rgba(0,0,0,.45)"
+        "boxShadow": "inset 0 1px 0 rgba(255,255,255,.35), 0 3px 0 #021009, 0 6px 14px rgba(0,0,0,.45)"
       }
     },
     "step-indicator": {
@@ -804,11 +804,6 @@ export const vividTheme = {
     "segmented-control": {
       "base": {
         "boxShadow": "inset 0 2px 6px rgba(0,0,0,.55), inset 0 -1px 0 rgba(255,255,255,.08)"
-      }
-    },
-    "progress-bar": {
-      "base": {
-        "boxShadow": "inset 0 2px 4px rgba(0,0,0,.6)"
       }
     },
     "progress-bar-fill": {
