@@ -17,6 +17,7 @@ import { Divider } from "@astryxdesign/core/Divider";
 import { Table } from "@astryxdesign/core/Table";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import Critter from "./Critter";
+import CountUp from "./CountUp";
 import {
   DAYS, DAY, LIFT, PHASE, W8, key, today, dayAgo, pct, e1, mid, r25, rows, lifts, liftName, accs, ordered, currentMax, maxHistory,
   lastWeight, weekly, bestText, nextOpen, autoMet, sessionKcal, type Lift, type Session, type Cfg, type SetVal, type SetRow,
@@ -90,8 +91,8 @@ export default function Training() {
 
   return (
     <VStack gap={0}>
-      <VStack as="header" style={{ background: "var(--color-background-muted)", borderEndStartRadius: "var(--radius-page)", borderEndEndRadius: "var(--radius-page)", paddingTop: "calc(var(--spacing-10) + env(safe-area-inset-top))", paddingBottom: "var(--spacing-6)", paddingInline: "var(--spacing-4)", boxShadow: "var(--shadow-med)" }}>
-        <VStack gap={5} maxWidth={760} style={{ marginInline: "auto" }}>
+      <VStack as="header" style={{ background: "radial-gradient(55% 90% at 10% 10%, color-mix(in srgb, var(--color-background-red) 38%, transparent), transparent 70%), radial-gradient(50% 80% at 90% 0%, color-mix(in srgb, var(--color-background-blue) 38%, transparent), transparent 70%), radial-gradient(60% 90% at 50% 100%, color-mix(in srgb, var(--color-accent) 45%, transparent), transparent 70%), var(--color-background-muted)", backgroundSize: "170% 170%, 170% 170%, 170% 170%, auto", animation: "aurora 18s ease-in-out infinite alternate", borderEndStartRadius: "var(--radius-page)", borderEndEndRadius: "var(--radius-page)", paddingTop: "calc(var(--spacing-10) + env(safe-area-inset-top))", paddingBottom: "var(--spacing-6)", paddingInline: "var(--spacing-4)", boxShadow: "var(--shadow-med)" }}>
+        <VStack gap={5} maxWidth={1600} className="hero" style={{ marginInline: "auto", width: "100%" }}>
           <HStack gap={3} align="end">
             <VStack gap={2} style={{ flex: 1, minWidth: 0 }}>
               <Heading level={1}>8-week powerlifting log</Heading>
@@ -104,7 +105,8 @@ export default function Training() {
         </VStack>
       </VStack>
 
-      <VStack gap={6} padding={4} maxWidth={760} style={{ marginInline: "auto", width: "100%" }}>
+      <VStack gap={6} padding={4} className="cols" style={{ maxWidth: 1600, marginInline: "auto", width: "100%", boxSizing: "border-box" }}>
+        <VStack gap={6}>
         <VStack gap={3}>
           <Text type="label">Week</Text>
           <SegmentedControl label="Week" layout="fill" value={String(w)} onChange={v => go(+v, d)}>
@@ -177,12 +179,14 @@ export default function Training() {
               </VStack></> : null}
           </VStack>
         </Card>
+        </VStack>
 
+        <VStack gap={6}>
         <Card elevation="med">
           <VStack gap={4}>
             <VStack gap={1}>
               <Heading level={2}>Session energy</Heading>
-              <HStack gap={2} align="end"><Text type="display-1" color="accent" hasTabularNumbers>{kcal}</Text><Text type="large">kcal</Text></HStack>
+              <HStack gap={2} align="end"><Text type="display-1" color="accent" hasTabularNumbers><CountUp v={kcal} /></Text><Text type="large">kcal</Text></HStack>
               <Text type="supporting">{kcal ? `MET ${effort.met.toFixed(1)}${effort.why ? " (" + effort.why + ")" : ""} × resting ${Math.round(restH)} kcal/h${+form.age ? " (Harris-Benedict)" : " (standard; add age to correct)"} × ${((+form.dur || 0) / 60).toFixed(2)} h` : "Enter a duration to estimate."}</Text>
             </VStack>
             <Grid columns={2} gap={3}>
@@ -207,7 +211,7 @@ export default function Training() {
               {s ? <Button variant="destructive" size="lg" label={armed ? "Tap again to delete" : "Delete log"} onClick={del} /> : null}
             </HStack>
             <HStack gap={2} align="center">
-              {status.startsWith("Saved ") ? <Critter kind="bear" pose="wave" size={48} /> : null}
+              {status.startsWith("Saved ") && status.includes(" kcal") ? <Critter kind="bear" pose="wave" size={48} /> : null}
               <Text type="supporting" aria-live="polite">{status}</Text>
             </HStack>
             <Text type="supporting" size="xsm">Calories = MET × your resting burn per hour × hours. Auto effort weights the 2024 Compendium of Physical Activities values by the sets you log: squat and deadlift work 5.0, bench, upper-body and isolation work 3.5. RPE is not used because studies find intensity and closeness to failure change session calories little. With your age, resting burn comes from the revised Harris-Benedict equation instead of the standard 1 kcal/kg/h, which overstates it at higher bodyweights. Treat this as a rough estimate.</Text>
@@ -257,6 +261,7 @@ export default function Training() {
             {bk ? <Text type="supporting" aria-live="polite">{bk}</Text> : null}
           </VStack>
         </Card>
+        </VStack>
       </VStack>
     </VStack>
   );

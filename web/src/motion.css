@@ -1,0 +1,30 @@
+/* App-wide motion. Everything here switches off under prefers-reduced-motion. */
+@keyframes aurora{0%{background-position:0% 0%,100% 0%,50% 100%,0 0}100%{background-position:100% 60%,0% 80%,20% 0%,0 0}}
+@keyframes viewIn{from{opacity:0;transform:translateY(14px)}}
+@keyframes fillIn{from{transform:scaleX(0)}}
+@keyframes reveal{from{opacity:0;transform:translateY(32px) scale(.97)}}
+@keyframes float{50%{transform:translateY(-7px)}}
+@keyframes bob{50%{transform:translateY(-4px)}}
+@keyframes popIn{0%{transform:scale(.3) rotate(-12deg);opacity:0}60%{transform:scale(1.15) rotate(4deg);opacity:1}100%{transform:none}}
+@keyframes tick{0%{transform:scale(1.12);filter:brightness(1.4)}100%{transform:none}}
+
+.astryx-progress-bar-fill{animation:fillIn 1s cubic-bezier(.2,.9,.3,1) backwards;transform-origin:left}
+/* Cards rise in as they scroll into view (browsers without scroll timelines just show them). */
+@supports (animation-timeline:view()){
+  main [data-elevation],header ~ * [data-elevation]{animation:reveal linear both;animation-timeline:view();animation-range:entry 0% entry 45%}
+}
+.plate{animation:float 4.2s ease-in-out infinite}
+.plate:nth-child(2){animation-delay:-1.4s}.plate:nth-child(3){animation-delay:-2.8s}
+.plate .face{box-shadow:inset 0 0 0 4px color-mix(in srgb,var(--pt) 15%,transparent),inset 0 -6px 14px color-mix(in srgb,var(--pt) 30%,transparent),0 14px 34px color-mix(in srgb,var(--pc) 45%,transparent)}
+.critter{animation:bob 3.2s ease-in-out infinite}
+.critter.wave{animation:popIn .6s cubic-bezier(.3,1.4,.5,1) both}
+.count{display:inline-block;animation:tick .5s ease-out}
+
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:0s!important}}
+
+/* Wide screens (laptops, 1920×1080 monitors): the page splits into two columns. */
+@media(min-width:1200px){.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;column-gap:var(--spacing-8)}}
+@media(min-width:1200px){
+  .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,40rem);column-gap:var(--spacing-10);align-items:center}
+  .hero>.plates{grid-column:2;grid-row:1/3;max-width:none}
+}

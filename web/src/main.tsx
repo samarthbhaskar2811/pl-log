@@ -3,12 +3,15 @@ import { createRoot } from "react-dom/client";
 import "@astryxdesign/core/reset.css";
 import "@astryxdesign/core/astryx.css";
 import { Theme } from "@astryxdesign/core/theme";
-import { themes, defaultThemeSlug, themeModes } from "./astryx-themes";
+import "@astryxdesign/theme-gothic/fonts.css";
+import { vividTheme } from "./themes/vivid.js";
+import "./themes/vivid.css";
+import "./motion.css";
 import App from "./App";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <Theme theme={themes[defaultThemeSlug]} mode={themeModes[defaultThemeSlug] ?? "system"}>
+    <Theme theme={vividTheme} mode="dark">
       <App />
     </Theme>
   </StrictMode>,

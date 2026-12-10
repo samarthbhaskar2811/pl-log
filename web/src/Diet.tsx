@@ -17,12 +17,13 @@ import { MetadataList, MetadataListItem } from "@astryxdesign/core/MetadataList"
 import { Table, pixel } from "@astryxdesign/core/Table";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import Critter from "./Critter";
+import CountUp from "./CountUp";
 import type { Food } from "./logic/foods";
 import { type Entry, type Tgt, r1, num, defaults, targets, totals, workoutBurn, body, maint, amount, perText, search, searchOnline } from "./logic/diet";
 import { readLS, writeLS } from "./logic/store";
 import { today } from "./logic/program";
 
-const VERSION = "Version 14 · bears and pandas";
+const VERSION = "Version 15 · vivid";
 
 export default function Diet() {
   const [log, setLog] = useState(() => readLS<Record<string, Entry[]>>("pl8-diet", {}));
@@ -73,8 +74,8 @@ export default function Diet() {
 
   return (
     <VStack gap={0}>
-      <VStack as="header" gap={4} style={{ background: "var(--color-background-muted)", borderEndStartRadius: "var(--radius-page)", borderEndEndRadius: "var(--radius-page)", paddingTop: "calc(var(--spacing-10) + env(safe-area-inset-top))", paddingBottom: "var(--spacing-6)", paddingInline: "var(--spacing-4)", boxShadow: "var(--shadow-med)" }}>
-        <VStack gap={4} maxWidth={760} style={{ marginInline: "auto", width: "100%" }}>
+      <VStack as="header" gap={4} style={{ background: "radial-gradient(55% 90% at 10% 10%, color-mix(in srgb, var(--color-background-red) 38%, transparent), transparent 70%), radial-gradient(50% 80% at 90% 0%, color-mix(in srgb, var(--color-background-blue) 38%, transparent), transparent 70%), radial-gradient(60% 90% at 50% 100%, color-mix(in srgb, var(--color-accent) 45%, transparent), transparent 70%), var(--color-background-muted)", backgroundSize: "170% 170%, 170% 170%, 170% 170%, auto", animation: "aurora 18s ease-in-out infinite alternate", borderEndStartRadius: "var(--radius-page)", borderEndEndRadius: "var(--radius-page)", paddingTop: "calc(var(--spacing-10) + env(safe-area-inset-top))", paddingBottom: "var(--spacing-6)", paddingInline: "var(--spacing-4)", boxShadow: "var(--shadow-med)" }}>
+        <VStack gap={4} maxWidth={1600} style={{ marginInline: "auto", width: "100%" }}>
           <HStack gap={3} align="end">
             <VStack gap={2} style={{ flex: 1, minWidth: 0 }}>
               <Heading level={1}>Diet</Heading>
@@ -87,11 +88,12 @@ export default function Diet() {
         </VStack>
       </VStack>
 
-      <VStack gap={6} padding={4} maxWidth={760} style={{ marginInline: "auto", width: "100%" }}>
+      <VStack gap={6} padding={4} className="cols" style={{ maxWidth: 1600, marginInline: "auto", width: "100%", boxSizing: "border-box" }}>
+        <VStack gap={6}>
         <Card elevation="med">
           <VStack gap={4}>
             <HStack gap={3} align="end" wrap="wrap">
-              <HStack gap={2} align="end"><Text type="display-1" color="accent" hasTabularNumbers>{Math.round(t.k)}</Text><Text type="large">kcal</Text></HStack>
+              <HStack gap={2} align="end"><Text type="display-1" color="accent" hasTabularNumbers><CountUp v={Math.round(t.k)} /></Text><Text type="large">kcal</Text></HStack>
               <Text type="supporting">{t.k >= goal ? "Target reached" : Math.round(goal - t.k) + " kcal left of " + goal}{burn ? ` (${g.kcal} + ${burn} burned training)` : ""}</Text>
             </HStack>
             <MetadataList>
@@ -148,7 +150,9 @@ export default function Diet() {
           </Card> : null}
           {msg ? <Text type="supporting" aria-live="polite">{msg}</Text> : null}
         </VStack>
+        </VStack>
 
+        <VStack gap={6}>
         <VStack gap={3}>
           <Heading level={2}>Eaten {dayLbl}</Heading>
           <Table<Entry> density="compact" idKey="id" data={list}
@@ -170,6 +174,7 @@ export default function Diet() {
             <TextInput label="Fat (g)" value={String(g.fat)} isReadOnly />
           </Grid>
           <Text type="supporting">Your plan: 1600 kcal, high protein, high fat, low carb. Defaults are 180 g protein (45% of calories), carbs capped at 40 g (10%), and fat filling the rest (about 80 g, 45%). Fat is worked out from the other three. For reference, your estimated maintenance is about {maint()} kcal (revised Harris-Benedict × 1.55 at {b.bw} kg, {b.ht} cm, age {b.age}), so 1600 kcal is a deficit of about {maint() - 1600} kcal a day. Leave a box empty to use the default.</Text>
+        </VStack>
         </VStack>
       </VStack>
     </VStack>
