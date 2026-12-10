@@ -22,8 +22,9 @@ import type { Food } from "./logic/foods";
 import { type Entry, type Tgt, r1, num, defaults, targets, totals, workoutBurn, body, maint, amount, perText, search, searchOnline } from "./logic/diet";
 import { readLS, writeLS } from "./logic/store";
 import { today } from "./logic/program";
+import { ACTS, type Act, actKcal, actBurn, readActs } from "./logic/activities";
 
-const VERSION = "Version 16 · forest green";
+const VERSION = "Version 17 · activities";
 
 export default function Diet() {
   const [log, setLog] = useState(() => readLS<Record<string, Entry[]>>("pl8-diet", {}));
@@ -37,9 +38,12 @@ export default function Diet() {
   const [unit, setUnit] = useState("g");
   const [msg, setMsg] = useState("");
   const [creating, setCreating] = useState(false);
+  const [acts, setActs] = useState(readActs);
+  const [act, setAct] = useState({ i: "1", min: "30", n: "", k: "" });
+  const [aMsg, setAMsg] = useState("");
   const [nf, setNf] = useState({ n: "", k: "", p: "", c: "", f: "", sl: "", sg: "" });
 
-  const list = log[day] || [], t = totals(list), g = targets(tgt), kc = t.k || 1, burn = workoutBurn(day), goal = g.kcal + burn, b = body();
+  const list = log[day] || [], t = totals(list), g = targets(tgt), kc = t.k || 1, wBurn = workoutBurn(day), dayActs = acts[day] || [], aBurn = actBurn(dayActs), burn = wBurn + aBurn, goal = g.kcal + burn, b = body();
   const dayLbl = day === today() ? "today" : day;
 
   const onQ = (v: string) => { setQ(v); const l = search(v, mine); setRes({ list: l, online: false }); setMsg(v.trim() && !l.length ? "Not in the built-in list. Try the online search or create it." : "") };
@@ -71,6 +75,15 @@ export default function Diet() {
     const nt = { kcal: num(raw.kcal, 15000) || null, pro: num(raw.pro, 1000) || null, carb: num(raw.carb, 1000) || null }; setTgt(nt); writeLS("pl8-diet-tgt", nt);
   };
   const pm = grams() / 100;
+  const own = act.i === "own", actMin = num(act.min, 1440), actEst = own ? Math.round(num(act.k, 5000)) : actKcal(ACTS[+act.i][1], actMin);
+  function addAct() {
+    if (!(actEst > 0)) { setAMsg(own ? "Enter the calories burned." : "Enter the minutes."); return }
+    const a: Act = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), n: own ? act.n.trim().slice(0, 60) || "Other activity" : ACTS[+act.i][0], min: actMin, k: actEst };
+    const na = { ...acts, [day]: [...dayActs, a] }; setActs(na);
+    setAMsg(writeLS("pl8-act", na) ? `Added ${a.n}: ${a.k} kcal.` : "Phone storage is full; this entry may not be kept.");
+  }
+  function removeAct(id: string) { const l = dayActs.filter(x => x.id !== id), na = { ...acts }; if (l.length) na[day] = l; else delete na[day]; setActs(na); writeLS("pl8-act", na) }
+
 
   return (
     <VStack gap={0}>
@@ -94,10 +107,11 @@ export default function Diet() {
           <VStack gap={4}>
             <HStack gap={3} align="end" wrap="wrap">
               <HStack gap={2} align="end"><Text type="display-1" color="accent" hasTabularNumbers><CountUp v={Math.round(t.k)} /></Text><Text type="large">kcal</Text></HStack>
-              <Text type="supporting">{t.k >= goal ? "Target reached" : Math.round(goal - t.k) + " kcal left of " + goal}{burn ? ` (${g.kcal} + ${burn} burned training)` : ""}</Text>
+              <Text type="supporting">{t.k >= goal ? "Target reached" : Math.round(goal - t.k) + " kcal left of " + goal}{burn ? ` (${g.kcal} + ${burn} burned)` : ""}</Text>
             </HStack>
             <MetadataList>
-              <MetadataListItem label={"Burned in workout" + (burn ? "" : " (no session logged)")}>{burn} kcal</MetadataListItem>
+              <MetadataListItem label={"Burned in workout" + (wBurn ? "" : " (no session logged)")}>{wBurn} kcal</MetadataListItem>
+              <MetadataListItem label="Burned in activities">{aBurn} kcal</MetadataListItem>
               <MetadataListItem label="Net (eaten − burned)">{Math.round(t.k - burn)} kcal</MetadataListItem>
             </MetadataList>
             <ProgressBar label="Calories" value={Math.min(t.k, goal)} max={goal} hasValueLabel formatValueLabel={() => `${Math.round(t.k)} / ${goal} kcal`} variant="accent" />
@@ -162,6 +176,30 @@ export default function Diet() {
               { key: "k", header: "kcal", width: pixel(64), renderCell: e => <Text weight="semibold" hasTabularNumbers>{Math.round(e.k)}</Text> },
               { key: "id", header: "", width: pixel(48), renderCell: e => <IconButton variant="ghost" size="sm" label={`Remove ${e.n}`} icon={<Icon icon="close" />} onClick={() => remove(e.id)} /> },
             ]} />
+        </VStack>
+
+        <VStack gap={3}>
+          <Heading level={2}>Activities {dayLbl}</Heading>
+          <Card elevation="med">
+            <VStack gap={3}>
+              <Selector label="Activity" value={act.i} presentation="adaptive" onChange={v => v && setAct({ ...act, i: v })}
+                options={[...ACTS.map(([n, m], i) => ({ value: String(i), label: `${n} (MET ${m})` })), { value: "own", label: "Other: enter calories yourself" }]} />
+              <Grid columns={2} gap={3}>
+                <TextInput label="Minutes" inputMode="numeric" value={act.min} onChange={v => setAct({ ...act, min: v })} />
+                {own ? <TextInput label="Name" isOptional placeholder="e.g. Watch: evening walk" value={act.n} onChange={v => setAct({ ...act, n: v })} /> : null}
+                {own ? <TextInput label="Calories burned" inputMode="numeric" value={act.k} onChange={v => setAct({ ...act, k: v })} /> : null}
+              </Grid>
+              <Text type="supporting">{own ? "Use the number from your watch or the machine." : `About ${actEst} kcal: MET × your resting burn per hour × hours, the same method as the workout estimate.`}</Text>
+              <HStack gap={2}><Button variant="primary" label={`Add to ${dayLbl}`} onClick={addAct} /></HStack>
+              {aMsg ? <Text type="supporting" aria-live="polite">{aMsg}</Text> : null}
+            </VStack>
+          </Card>
+          {dayActs.length ? <Table<Act> density="compact" idKey="id" data={dayActs}
+            columns={[
+              { key: "n", header: "Activity", renderCell: a => <VStack gap={0.5}><Text>{a.n}</Text>{a.min ? <Text type="supporting" size="xsm">{r1(a.min)} min</Text> : null}</VStack> },
+              { key: "k", header: "kcal", width: pixel(64), renderCell: a => <Text weight="semibold" hasTabularNumbers>{a.k}</Text> },
+              { key: "id", header: "", width: pixel(48), renderCell: a => <IconButton variant="ghost" size="sm" label={`Remove ${a.n}`} icon={<Icon icon="close" />} onClick={() => removeAct(a.id)} /> },
+            ]} /> : null}
         </VStack>
 
         <Divider />
