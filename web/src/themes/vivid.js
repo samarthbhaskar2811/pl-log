@@ -326,11 +326,21 @@ export const vividTheme = {
       "variant:ghost": {
         ":hover": {
           "backgroundColor": "var(--color-overlay-hover)"
-        }
+        },
+        "backgroundImage": "none",
+        "boxShadow": "none"
       },
       "variant:destructive": {
         "backgroundColor": "var(--color-error)",
-        "color": "var(--color-text-red)"
+        "color": "var(--color-text-red)",
+        "boxShadow": "inset 0 1px 0 rgba(255,255,255,.4), inset 0 -2px 0 rgba(0,0,0,.25), 0 4px 0 #a3203a, 0 10px 22px rgba(255,93,115,.35)"
+      },
+      "base": {
+        "backgroundImage": "linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.04) 55%, rgba(0,0,0,.16))",
+        "boxShadow": "inset 0 1px 0 rgba(255,255,255,.35), inset 0 -2px 0 rgba(0,0,0,.28), 0 4px 0 #120c2e, 0 8px 18px rgba(0,0,0,.45)"
+      },
+      "variant:primary": {
+        "boxShadow": "inset 0 1px 0 rgba(255,255,255,.45), inset 0 -2px 0 rgba(0,0,0,.25), 0 4px 0 #4a24b8, 0 10px 24px rgba(139,92,255,.45)"
       }
     },
     "selector": {
@@ -346,6 +356,9 @@ export const vividTheme = {
         "--color-text-primary": "#e8f1f6",
         "--color-text-secondary": "#96a0ab",
         "--color-text-accent": "#e8f1f6"
+      },
+      "base": {
+        "boxShadow": "inset 0 2px 5px rgba(0,0,0,.5), inset 0 -1px 0 rgba(255,255,255,.06)"
       }
     },
     "multi-selector": {
@@ -421,7 +434,9 @@ export const vividTheme = {
     "card": {
       "base": {
         "padding": "var(--spacing-3)",
-        "borderRadius": "var(--radius-container)"
+        "borderRadius": "var(--radius-container)",
+        "backgroundImage": "linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,0) 40%)",
+        "boxShadow": "inset 0 1px 0 rgba(255,255,255,.12), 0 2px 0 #0a0718, 0 18px 40px -12px rgba(0,0,0,.7), 0 6px 14px rgba(0,0,0,.35)"
       },
       "variant:default": {
         "--color-text-primary": "#e8f1f6",
@@ -593,7 +608,9 @@ export const vividTheme = {
       "selected": {
         "--color-text-primary": "#e8f1f6",
         "--color-text-secondary": "#96a0ab",
-        "--color-text-accent": "#e8f1f6"
+        "--color-text-accent": "#e8f1f6",
+        "backgroundImage": "linear-gradient(180deg, rgba(255,255,255,.2), rgba(255,255,255,0) 60%)",
+        "boxShadow": "inset 0 1px 0 rgba(255,255,255,.35), 0 3px 0 #120c2e, 0 6px 14px rgba(0,0,0,.45)"
       }
     },
     "step-indicator": {
@@ -631,7 +648,8 @@ export const vividTheme = {
       "base": {
         "--color-text-primary": "#e8f1f6",
         "--color-text-secondary": "#96a0ab",
-        "--color-text-accent": "#e8f1f6"
+        "--color-text-accent": "#e8f1f6",
+        "boxShadow": "inset 0 2px 5px rgba(0,0,0,.5), inset 0 -1px 0 rgba(255,255,255,.06)"
       }
     },
     "text-area": {
@@ -652,7 +670,8 @@ export const vividTheme = {
       "base": {
         "--color-text-primary": "#e8f1f6",
         "--color-text-secondary": "#96a0ab",
-        "--color-text-accent": "#e8f1f6"
+        "--color-text-accent": "#e8f1f6",
+        "boxShadow": "inset 0 2px 5px rgba(0,0,0,.5), inset 0 -1px 0 rgba(255,255,255,.06)"
       }
     },
     "date-range-input": {
@@ -687,7 +706,8 @@ export const vividTheme = {
       "base": {
         "--color-text-primary": "#e8f1f6",
         "--color-text-secondary": "#96a0ab",
-        "--color-text-accent": "#e8f1f6"
+        "--color-text-accent": "#e8f1f6",
+        "boxShadow": "inset 0 2px 5px rgba(0,0,0,.5), inset 0 -1px 0 rgba(255,255,255,.06)"
       }
     },
     "typeahead": {
@@ -779,6 +799,22 @@ export const vividTheme = {
         "--color-text-primary": "#e8f1f6",
         "--color-text-secondary": "#96a0ab",
         "--color-text-accent": "#e8f1f6"
+      }
+    },
+    "segmented-control": {
+      "base": {
+        "boxShadow": "inset 0 2px 6px rgba(0,0,0,.55), inset 0 -1px 0 rgba(255,255,255,.08)"
+      }
+    },
+    "progress-bar": {
+      "base": {
+        "boxShadow": "inset 0 2px 4px rgba(0,0,0,.6)"
+      }
+    },
+    "progress-bar-fill": {
+      "base": {
+        "backgroundImage": "linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0) 60%)",
+        "boxShadow": "0 0 12px currentColor"
       }
     }
   },

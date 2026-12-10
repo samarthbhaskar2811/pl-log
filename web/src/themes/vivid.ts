@@ -56,4 +56,40 @@ export const vividTheme = defineTheme({
     "--color-info": t("#3da5ff"),
     "--color-text-info": t("#7cc2ff"),
   },
+  // 3D surfaces: a light top edge, a darker underside lip, and a soft drop shadow, so controls read as raised
+  // and fields as recessed. Hover/press motion lives in src/motion.css.
+  components: {
+    button: {
+      base: {
+        backgroundImage: "linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.04) 55%, rgba(0,0,0,.16))",
+        boxShadow: "inset 0 1px 0 rgba(255,255,255,.35), inset 0 -2px 0 rgba(0,0,0,.28), 0 4px 0 #120c2e, 0 8px 18px rgba(0,0,0,.45)",
+      },
+      "variant:primary": { boxShadow: "inset 0 1px 0 rgba(255,255,255,.45), inset 0 -2px 0 rgba(0,0,0,.25), 0 4px 0 #4a24b8, 0 10px 24px rgba(139,92,255,.45)" },
+      "variant:destructive": { boxShadow: "inset 0 1px 0 rgba(255,255,255,.4), inset 0 -2px 0 rgba(0,0,0,.25), 0 4px 0 #a3203a, 0 10px 22px rgba(255,93,115,.35)" },
+      "variant:ghost": { backgroundImage: "none", boxShadow: "none" },
+    },
+    card: {
+      base: {
+        backgroundImage: "linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,0) 40%)",
+        boxShadow: "inset 0 1px 0 rgba(255,255,255,.12), 0 2px 0 #0a0718, 0 18px 40px -12px rgba(0,0,0,.7), 0 6px 14px rgba(0,0,0,.35)",
+      },
+    },
+    "segmented-control": {
+      base: { boxShadow: "inset 0 2px 6px rgba(0,0,0,.55), inset 0 -1px 0 rgba(255,255,255,.08)" },
+    },
+    "segmented-control-item": {
+      selected: {
+        backgroundImage: "linear-gradient(180deg, rgba(255,255,255,.2), rgba(255,255,255,0) 60%)",
+        boxShadow: "inset 0 1px 0 rgba(255,255,255,.35), 0 3px 0 #120c2e, 0 6px 14px rgba(0,0,0,.45)",
+      },
+    },
+    "text-input": {
+      base: { boxShadow: "inset 0 2px 5px rgba(0,0,0,.5), inset 0 -1px 0 rgba(255,255,255,.06)" },
+    },
+    selector: { base: { boxShadow: "inset 0 2px 5px rgba(0,0,0,.5), inset 0 -1px 0 rgba(255,255,255,.06)" } },
+    "date-input": { base: { boxShadow: "inset 0 2px 5px rgba(0,0,0,.5), inset 0 -1px 0 rgba(255,255,255,.06)" } },
+    "file-input": { base: { boxShadow: "inset 0 2px 5px rgba(0,0,0,.5), inset 0 -1px 0 rgba(255,255,255,.06)" } },
+    "progress-bar": { base: { boxShadow: "inset 0 2px 4px rgba(0,0,0,.6)" } },
+    "progress-bar-fill": { base: { backgroundImage: "linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0) 60%)", boxShadow: "0 0 12px currentColor" } },
+  },
 });
