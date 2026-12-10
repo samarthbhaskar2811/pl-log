@@ -378,7 +378,33 @@ export const BASE: Food[] = ([
   ["Kaju katli", 460, 9, 55, 23, "piece", 15],
   ["Besan ladoo", 480, 9, 50, 27.5, "ladoo", 35],
   ["Motichoor ladoo", 420, 5, 55, 20, "ladoo", 30],
-  ["Shrikhand", 250, 6, 40, 7, "bowl", 100]
+  ["Shrikhand", 250, 6, 40, 7, "bowl", 100],
+  // Meatigo cold cuts, per 100 g from each product page's nutrition table (meatigo.com, Dec 2026).
+  // Portion = the pack, or one slice where the pack gives a slice count.
+  ["Meatigo Chicken Smoked Ham", 92, 17.2, 1.5, 1.9, "pack", 150],
+  ["Meatigo Chicken Paprica Lyoner (Mortadella)", 169, 14.7, 1.7, 11.5, "pack", 150],
+  ["Meatigo Premium Pork Pepperoni", 349, 13.7, 5.5, 30.2, "pack", 100],
+  ["Meatigo Chicken Pepperoni", 139, 23.1, 2.3, 4.1, "pack", 100],
+  ["Meatigo Chicken Chilli Salami", 169, 14.8, 1.1, 11.7, "pack", 200],
+  ["Meatigo Pulled Smoked Chicken", 73, 12.3, 4.6, 0.5, "pack", 150],
+  ["Meatigo Chicken Salami, smoked", 169, 14.7, 1.1, 11.7, "pack", 150],
+  ["Meatigo Salami Milano (Italy)", 387, 23.3, 0.7, 32.4, "pack", 100],
+  ["Meatigo Smoked Chicken Cubes", 132, 22.3, 8.4, 1, "pack", 150],
+  ["Meatigo Smoked Chicken", 169, 22, 9.5, 1.1, "pack", 200],
+  ["Meatigo Prime Ham Pork", 142, 22, 0.1, 6, "pack", 150],
+  ["Meatigo Pork Smoked Ham", 142, 22, 0.1, 6, "slice", 44],
+  ["Meatigo Chicken Cheese and Chilli Sausage (frozen)", 196, 14.4, 7.8, 12, "sausage", 50],
+  ["Meatigo Chicken Ham (frozen)", 129, 18.1, 6.2, 3.5, "slice", 40],
+  ["Meatigo Smoked BBQ Pulled Pork", 168, 13.1, 19, 4.4, "pack", 120],
+  ["Meatigo Iberico Ham (Spain)", 307, 29.5, 0, 21.1, "pack", 100],
+  ["Meatigo Chicken Chilli Salami (frozen)", 168, 14.7, 1.1, 11.7, "slice", 22],
+  ["Meatigo Chicken Pepperoni Salami (frozen)", 141, 15.1, 8.1, 12, "slice", 3.5],
+  ["Meatigo Slow-Roasted BBQ Breakfast Pork Ham (Belgium)", 118, 19.5, 1, 4, ""],
+  ["Meatigo Honey-Roasted Pork Breakfast Ham (Belgium)", 118, 18.5, 2.2, 3.5, ""],
+  ["Meatigo Double Smoked Pork Ham", 108, 18, 2.5, 3.2, "slice", 30],
+  ["Meatigo Honey Glazed Ham (Holland)", 428, 18.1, 3, 37.9, "pack", 100],
+  ["Meatigo Smoked Turkey Breast Slices (USA)", 86, 15, 2.2, 1.2, "pack", 100],
+  ["Meatigo Pork Plain Salami", 194, 12.6, 8.5, 12.1, ""]
 ] as Row[]).map(a => ({ n: a[0], k: a[1], p: a[2], c: a[3], f: a[4], sl: a[5], sg: a[6] ?? 0, ml: !!a[7], src: "USDA" }));
 // Chain menu items, per item as served: [name, kcal, protein, carbs, fat, unit].
 // Stored ×100 so the per-100 maths above works with "1 unit" = 1 g.
