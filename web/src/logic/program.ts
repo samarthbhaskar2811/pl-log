@@ -58,7 +58,8 @@ export function accs(w: number, d: number): Acc[] {
 
 // Stored session shape (localStorage "pl8-log"); must stay compatible with the original app.
 export type SetVal = { w?: number | null; r?: number | null; rpe?: number | null };
-export type AccVal = { n?: string; w?: number | null; r?: string };
+// w and r ("12/11/10") stay for older backups and the original app; sets holds one row per set.
+export type AccVal = { n?: string; w?: number | null; r?: string; sets?: { w: number | null; r: number | null }[] };
 export type Session = { week: number; day: number; date: string; dur: number; bw: number; ht: number | null; age: number | null; kcal: number; met: number; metMode: string; notes: string; lifts: Record<string, SetVal[]>; acc: AccVal[]; savedAt: number };
 export type Cfg = { bw: number; ht: number | null; age: number | null; met: string };
 
@@ -83,7 +84,7 @@ export const lowAcc = (n: string) => /split squat|leg press|calf|farmer/i.test(n
 export function autoMet(w: number, d: number, L: Record<string, SetVal[]>, A: AccVal[]) {
   const plan = accs(w, d); let lo = 0, up = 0;
   for (const [k, sets] of Object.entries(L)) for (const x of sets) if (+(x.w ?? 0) > 0) LOWER.has(k) ? lo++ : up++;
-  A.forEach((a, i) => { if (plan[i] && (a?.w != null || a?.r)) lowAcc(plan[i][0]) ? lo += +plan[i][1] : up += +plan[i][1] });
+  A.forEach((a, i) => { if (!plan[i]) return; const n = a?.sets ? a.sets.filter(x => x.w != null || x.r != null).length : a?.w != null || a?.r ? +plan[i][1] : 0; lowAcc(plan[i][0]) ? lo += n : up += n });
   let why = `${lo} lower-body, ${up} upper/accessory sets`;
   if (!lo && !up) { // nothing logged yet: use the day's planned sets
     for (const k of lifts(w, d) || []) { const n = LIFT[k].test ? 3 : rows(LIFT[k].rx![w - 1]).length; LOWER.has(k) ? lo += n : up += n }

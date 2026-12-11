@@ -1,7 +1,7 @@
 // Offline support: serve from cache, refresh the cache in the background.
 // VERSION and CORE are rewritten by web/scripts/finish.mjs on every build.
-const VERSION = "pl-log-dd8c3e5995";
-const CORE = ["./","index.html","manifest.webmanifest","icon-180.png","icon-192.png","icon-512.png","assets/cutText-ChrOBF2y.js","assets/index-COVmx_6a.js","assets/index-MH1GMQFH.css","assets/MenuBottomSheet-DXpPSE8S.js","assets/MenuBottomSheetActionList-CpVVNjkl.js","assets/ProgressBarMarkTooltip-BL3uwyis.js","assets/SelectorBottomSheetFrame-Tp-w3Acy.js","assets/SwipeActionsLayer-B2HoNu1J.js"];
+const VERSION = "pl-log-1de3e81d30";
+const CORE = ["./","index.html","manifest.webmanifest","icon-180.png","icon-192.png","icon-512.png","assets/cutText-CxHlOWQS.js","assets/index-BXx0JloN.js","assets/index-MH1GMQFH.css","assets/MenuBottomSheet-D7TWfyxv.js","assets/MenuBottomSheetActionList-CdwoP_Fk.js","assets/ProgressBarMarkTooltip-CjukxTz1.js","assets/SelectorBottomSheetFrame-C3xvz8og.js","assets/SwipeActionsLayer-Bh6cXc1u.js"];
 // Only the app's own files are cached (fonts ship with the app); online food searches always go to the network.
 const CACHEABLE = url => url.origin === self.location.origin;
 

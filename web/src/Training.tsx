@@ -21,13 +21,14 @@ import CountUp from "./CountUp";
 import {
   DAYS, DAY, LIFT, PHASE, W8, key, today, dayAgo, pct, e1, mid, r25, rows, lifts, liftName, accs, ordered, currentMax, maxHistory,
   lastWeight, weekly, bestText, nextOpen, autoMet, sessionKcal, type Lift, type Session, type Cfg, type SetVal, type SetRow,
+  type AccVal,
 } from "./logic/program";
 import { loadLog, saveLog, exportBackup, restoreBackup } from "./logic/store";
 import Plates from "./Plates";
 import Chart from "./Chart";
 
 type SetIn = { w: string; r: string; rpe: string };
-type Form = { lifts: Record<string, SetIn[]>; acc: { w: string; r: string }[]; dur: string; bw: string; ht: string; age: string; met: string; notes: string; date: string };
+type Form = { lifts: Record<string, SetIn[]>; acc: { w: string; r: string }[][]; dur: string; bw: string; ht: string; age: string; met: string; notes: string; date: string };
 const s2 = (v: unknown) => v == null ? "" : String(v);
 const n0 = (v: string) => v === "" ? null : +v;
 const LIFT_COLOR: Record<Lift, string> = { Squat: "var(--color-background-red)", Bench: "var(--color-background-blue)", Deadlift: "var(--color-background-yellow)" };
@@ -35,13 +36,20 @@ const BADGE: Record<Lift, "red" | "blue" | "yellow"> = { Squat: "red", Bench: "b
 const TEST: SetRow[] = [{ r: 1, rpe: "7–8", off: 0, top: true, lab: "Opener" }, { r: 1, rpe: "8.5–9", off: 0, top: true, lab: "2nd" }, { r: 1, rpe: "PR", off: 0, top: true, lab: "3rd" }];
 const plan = (k: string, w: number) => LIFT[k].test ? TEST : rows(LIFT[k].rx![w - 1]);
 
+// Older saves kept one weight and a reps string like "12/11/10": spread them across the sets.
+function accSets(v: AccVal | undefined, planned: number) {
+  if (v?.sets) return Array.from({ length: Math.max(planned, v.sets.length) }, (_, j) => ({ w: s2(v.sets![j]?.w), r: s2(v.sets![j]?.r) }));
+  const reps = (v?.r || "").split(/[\/,\s]+/).filter(Boolean);
+  return Array.from({ length: Math.max(planned, reps.length) }, (_, j) => ({ w: v?.w != null && (j < reps.length || !reps.length && j === 0) ? s2(v.w) : "", r: reps[j] ?? "" }));
+}
+
 function fillForm(s: Session | undefined, cfg: Cfg, w: number, d: number): Form {
   const L: Form["lifts"] = {};
   for (const k of lifts(w, d) || []) {
     const R = plan(k, w), saved = s?.lifts?.[k] || [];
     L[k] = Array.from({ length: Math.max(R.length, saved.length) }, (_, i) => ({ w: s2(saved[i]?.w), r: i < R.length ? s2(saved[i]?.r ?? R[i].r) : s2(saved[i]?.r), rpe: s2(saved[i]?.rpe) }));
   }
-  return { lifts: L, acc: accs(w, d).map((_, i) => ({ w: s2(s?.acc?.[i]?.w), r: s?.acc?.[i]?.r ?? "" })), dur: s2(s?.dur || ""), bw: s2(s?.bw ?? cfg.bw), ht: s2(s?.ht ?? cfg.ht ?? ""), age: s2(s?.age ?? cfg.age ?? ""), met: String(s?.metMode ?? cfg.met), notes: s?.notes ?? "", date: s?.date ?? today() };
+  return { lifts: L, acc: accs(w, d).map((a, i) => accSets(s?.acc?.[i], +a[1])), dur: s2(s?.dur || ""), bw: s2(s?.bw ?? cfg.bw), ht: s2(s?.ht ?? cfg.ht ?? ""), age: s2(s?.age ?? cfg.age ?? ""), met: String(s?.metMode ?? cfg.met), notes: s?.notes ?? "", date: s?.date ?? today() };
 }
 
 export default function Training() {
@@ -58,11 +66,11 @@ export default function Training() {
   const go = (nw: number, nd: number) => { setSel({ w: nw, d: nd }); setForm(fillForm(sessions[key(nw, nd)], cfg, nw, nd)); setArmed(false) };
   const upd = (p: Partial<Form>) => setForm(f => ({ ...f, ...p }));
   const setSet = (k: string, i: number, fld: keyof SetIn, v: string) => setForm(f => ({ ...f, lifts: { ...f.lifts, [k]: f.lifts[k].map((x, j) => j === i ? { ...x, [fld]: v } : x) } }));
-  const setAcc = (i: number, fld: "w" | "r", v: string) => setForm(f => ({ ...f, acc: f.acc.map((x, j) => j === i ? { ...x, [fld]: v } : x) }));
+  const setAcc = (i: number, j: number, fld: "w" | "r", v: string) => setForm(f => ({ ...f, acc: f.acc.map((x, a) => a === i ? x.map((y, b) => b === j ? { ...y, [fld]: v } : y) : x) }));
 
   const parsed = useMemo(() => { const P: Record<string, SetVal[]> = {}; for (const [k, sets] of Object.entries(form.lifts)) P[k] = sets.map(x => ({ w: n0(x.w), r: n0(x.r), rpe: n0(x.rpe) })); return P }, [form.lifts]);
-  const accVals = form.acc.map((a, i) => ({ n: A[i]?.[0], w: n0(a.w), r: a.r }));
-  const effort = form.met === "auto" ? autoMet(w, d, parsed, form.acc.map(a => ({ w: a.w === "" ? null : +a.w, r: a.r }))) : { met: +form.met, why: "" };
+  const accVals: AccVal[] = form.acc.map((a, i) => { const sets = a.map(x => ({ w: n0(x.w), r: n0(x.r) })), done = sets.filter(x => x.w != null || x.r != null); return { n: A[i]?.[0], w: done.find(x => x.w != null)?.w ?? null, r: done.map(x => x.r ?? "").join("/"), sets } });
+  const effort = form.met === "auto" ? autoMet(w, d, parsed, accVals) : { met: +form.met, why: "" };
   const { r: restH, k: kcal } = sessionKcal(effort.met, +form.dur || 0, +form.bw || 0, +form.ht || 0, +form.age || 0);
 
   const plates = (["Squat", "Bench", "Deadlift"] as Lift[]).map(t => { const v = maxHistory(sessions, t), cur = v.at(-1) ?? null; return { t, cur, d: v.length > 1 ? Math.round(cur!) - Math.round(v[0]) : null } });
@@ -171,10 +179,19 @@ export default function Training() {
                 {A.map((a, i) => <VStack key={a[0]} gap={2} paddingBlock={2}>
                   {i ? <Divider /> : null}
                   <HStack gap={2} hAlign="between" align="center" wrap="wrap"><Text weight="medium">{a[0]}</Text><Text type="supporting">{a[1]} × {a[2]}</Text></HStack>
-                  <HStack gap={2}>
-                    <TextInput size="sm" width="6rem" isLabelHidden label={`${a[0]} weight`} inputMode="decimal" placeholder="kg" value={form.acc[i]?.w ?? ""} onChange={v => setAcc(i, "w", v)} />
-                    <TextInput size="sm" width="100%" isLabelHidden label={`${a[0]} reps`} placeholder="reps, e.g. 12/11/10" value={form.acc[i]?.r ?? ""} onChange={v => setAcc(i, "r", v)} />
-                  </HStack>
+                  <VStack gap={1.5} role="table" aria-label={`${a[0]} sets`}>
+                    <HStack gap={1.5} role="row">
+                      <Text type="supporting" role="columnheader" style={{ width: "2.25rem" }}>Set</Text>
+                      <Text type="supporting" role="columnheader" style={{ flex: 1 }}>kg</Text>
+                      <Text type="supporting" role="columnheader" style={{ width: "4rem" }}>Reps</Text>
+                    </HStack>
+                    {form.acc[i]?.map((x, j) => <HStack key={j} gap={1.5} align="center" role="row">
+                      <Text type="supporting" style={{ width: "2.25rem" }}>{j + 1}</Text>
+                      <TextInput size="sm" width="100%" containerStyle={{ flex: 1 }} isLabelHidden label={`${a[0]} set ${j + 1} weight`} inputMode="decimal" placeholder={j && form.acc[i][j - 1].w ? form.acc[i][j - 1].w : "kg"} value={x.w} onChange={v => setAcc(i, j, "w", v)} />
+                      <TextInput size="sm" width="4rem" isLabelHidden label={`${a[0]} set ${j + 1} reps`} inputMode="numeric" placeholder={a[2].replace(/[^\d–-].*$/, "")} value={x.r} onChange={v => setAcc(i, j, "r", v)} />
+                    </HStack>)}
+                  </VStack>
+                  <HStack><Button size="sm" variant="ghost" label="+ Add set" onClick={() => setForm(f => ({ ...f, acc: f.acc.map((x, a) => a === i ? [...x, { w: "", r: "" }] : x) }))} /></HStack>
                 </VStack>)}
               </VStack></> : null}
           </VStack>
