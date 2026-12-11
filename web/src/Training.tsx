@@ -4,6 +4,8 @@ import { Card } from "@astryxdesign/core/Card";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
 import { Button } from "@astryxdesign/core/Button";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { Icon } from "@astryxdesign/core/Icon";
 import { Badge } from "@astryxdesign/core/Badge";
 import { StatusDot } from "@astryxdesign/core/StatusDot";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
@@ -66,6 +68,8 @@ export default function Training() {
   const go = (nw: number, nd: number) => { setSel({ w: nw, d: nd }); setForm(fillForm(sessions[key(nw, nd)], cfg, nw, nd)); setArmed(false) };
   const upd = (p: Partial<Form>) => setForm(f => ({ ...f, ...p }));
   const setSet = (k: string, i: number, fld: keyof SetIn, v: string) => setForm(f => ({ ...f, lifts: { ...f.lifts, [k]: f.lifts[k].map((x, j) => j === i ? { ...x, [fld]: v } : x) } }));
+  const delSet = (k: string, i: number) => setForm(f => ({ ...f, lifts: { ...f.lifts, [k]: f.lifts[k].filter((_, j) => j !== i) } }));
+  const delAcc = (i: number, j: number) => setForm(f => ({ ...f, acc: f.acc.map((x, a) => a === i ? x.filter((_, b) => b !== j) : x) }));
   const setAcc = (i: number, j: number, fld: "w" | "r", v: string) => setForm(f => ({ ...f, acc: f.acc.map((x, a) => a === i ? x.map((y, b) => b === j ? { ...y, [fld]: v } : y) : x) }));
 
   const parsed = useMemo(() => { const P: Record<string, SetVal[]> = {}; for (const [k, sets] of Object.entries(form.lifts)) P[k] = sets.map(x => ({ w: n0(x.w), r: n0(x.r), rpe: n0(x.rpe) })); return P }, [form.lifts]);
@@ -99,7 +103,7 @@ export default function Training() {
 
   return (
     <VStack gap={0}>
-      <VStack as="header" style={{ background: "radial-gradient(55% 90% at 10% 10%, color-mix(in srgb, var(--color-background-green) 40%, transparent), transparent 70%), radial-gradient(50% 80% at 90% 0%, color-mix(in srgb, var(--color-background-teal) 35%, transparent), transparent 70%), radial-gradient(60% 90% at 50% 100%, color-mix(in srgb, var(--color-accent) 45%, transparent), transparent 70%), linear-gradient(160deg, #0f3a25, #072016)", backgroundSize: "170% 170%, 170% 170%, 170% 170%, auto", animation: "aurora 18s ease-in-out infinite alternate", borderEndStartRadius: "var(--radius-page)", borderEndEndRadius: "var(--radius-page)", paddingTop: "calc(var(--spacing-10) + env(safe-area-inset-top))", paddingBottom: "var(--spacing-6)", paddingInline: "var(--spacing-4)", boxShadow: "var(--shadow-med)" }}>
+      <VStack as="header" style={{ background: "radial-gradient(55% 90% at 10% 10%, color-mix(in srgb, var(--color-background-green) 40%, transparent), transparent 70%), radial-gradient(50% 80% at 90% 0%, color-mix(in srgb, var(--color-background-teal) 35%, transparent), transparent 70%), radial-gradient(60% 90% at 50% 100%, color-mix(in srgb, var(--color-accent) 45%, transparent), transparent 70%), linear-gradient(160deg, rgba(255,255,255,.12), rgba(255,255,255,.03))", backgroundSize: "170% 170%, 170% 170%, 170% 170%, auto", animation: "aurora 18s ease-in-out infinite alternate", borderEndStartRadius: "var(--radius-page)", borderEndEndRadius: "var(--radius-page)", paddingTop: "calc(var(--spacing-10) + env(safe-area-inset-top))", paddingBottom: "var(--spacing-6)", paddingInline: "var(--spacing-4)", boxShadow: "inset 0 -1px 0 rgba(255,255,255,.25), inset 0 0 0 1px rgba(255,255,255,.06), 0 20px 50px -20px rgba(0,0,0,.6)" }}>
         <VStack gap={5} maxWidth={1600} className="hero" style={{ marginInline: "auto", width: "100%" }}>
           <HStack gap={3} align="end">
             <VStack gap={2} style={{ flex: 1, minWidth: 0 }}>
@@ -158,6 +162,7 @@ export default function Training() {
                       <Text type="supporting" role="columnheader" style={{ width: "3rem" }}>Reps</Text>
                       <Text type="supporting" role="columnheader" style={{ width: "3.25rem" }}>RPE</Text>
                       <Text type="supporting" role="columnheader" justify="end" style={{ width: "3.75rem" }}>e1RM</Text>
+                      {form.lifts[k]?.length > R.length ? <Text role="columnheader" style={{ width: "2rem" }}> </Text> : null}
                     </HStack>
                     {form.lifts[k]?.map((x, i) => { const est = e1(n0(x.w), n0(x.r), n0(x.rpe)); return (
                       <HStack key={i} gap={1.5} align="center" role="row">
@@ -166,6 +171,7 @@ export default function Training() {
                         <TextInput size="sm" width="3rem" isLabelHidden label={`set ${i + 1} reps`} inputMode="numeric" value={x.r} onChange={v => setSet(k, i, "r", v)} />
                         <TextInput size="sm" width="3.25rem" isLabelHidden label={`set ${i + 1} RPE`} inputMode="decimal" value={x.rpe} onChange={v => setSet(k, i, "rpe", v)} placeholder={R[i]?.rpe || ""} />
                         <Text weight="semibold" hasTabularNumbers justify="end" style={{ width: "3.75rem" }}>{est ? Math.round(est) + " kg" : "—"}</Text>
+                        {form.lifts[k].length > R.length ? i >= R.length ? <IconButton variant="ghost" size="sm" label={`Remove ${lf.n} set ${i + 1}`} icon={<Icon icon="close" />} onClick={() => delSet(k, i)} /> : <Text style={{ width: "2rem" }}> </Text> : null}
                       </HStack>) })}
                   </VStack>
                   <HStack><Button size="sm" variant="ghost" label="+ Add set" onClick={() => setForm(f => ({ ...f, lifts: { ...f.lifts, [k]: [...f.lifts[k], { w: "", r: "", rpe: "" }] } }))} /></HStack>
@@ -184,11 +190,13 @@ export default function Training() {
                       <Text type="supporting" role="columnheader" style={{ width: "2.25rem" }}>Set</Text>
                       <Text type="supporting" role="columnheader" style={{ flex: 1 }}>kg</Text>
                       <Text type="supporting" role="columnheader" style={{ width: "4rem" }}>Reps</Text>
+                      {form.acc[i]?.length > +a[1] ? <Text role="columnheader" style={{ width: "2rem" }}> </Text> : null}
                     </HStack>
                     {form.acc[i]?.map((x, j) => <HStack key={j} gap={1.5} align="center" role="row">
                       <Text type="supporting" style={{ width: "2.25rem" }}>{j + 1}</Text>
                       <TextInput size="sm" width="100%" containerStyle={{ flex: 1 }} isLabelHidden label={`${a[0]} set ${j + 1} weight`} inputMode="decimal" placeholder={j && form.acc[i][j - 1].w ? form.acc[i][j - 1].w : "kg"} value={x.w} onChange={v => setAcc(i, j, "w", v)} />
                       <TextInput size="sm" width="4rem" isLabelHidden label={`${a[0]} set ${j + 1} reps`} inputMode="numeric" placeholder={a[2].replace(/[^\d–-].*$/, "")} value={x.r} onChange={v => setAcc(i, j, "r", v)} />
+                      {form.acc[i].length > +a[1] ? j >= +a[1] ? <IconButton variant="ghost" size="sm" label={`Remove ${a[0]} set ${j + 1}`} icon={<Icon icon="close" />} onClick={() => delAcc(i, j)} /> : <Text style={{ width: "2rem" }}> </Text> : null}
                     </HStack>)}
                   </VStack>
                   <HStack><Button size="sm" variant="ghost" label="+ Add set" onClick={() => setForm(f => ({ ...f, acc: f.acc.map((x, a) => a === i ? [...x, { w: "", r: "" }] : x) }))} /></HStack>

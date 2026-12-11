@@ -1,7 +1,7 @@
 import { defineTheme } from "@astryxdesign/core/theme";
 import { gothicTheme } from "@astryxdesign/theme-gothic";
 
-// Gothic's type and shapes on deep forest-green gradients, with bright lift colours on top.
+// Gothic's type on liquid glass over deep forest-green gradients, with bright lift colours on top.
 // Dark only, so each token gives the same value for light and dark.
 const t = (v: string): [string, string] => [v, v];
 
@@ -9,20 +9,24 @@ export const vividTheme = defineTheme({
   name: "vivid",
   extends: gothicTheme,
   tokens: {
+    // Liquid glass: surfaces are translucent white over a deep green backdrop; motion.css adds the blur.
     "--color-background-body": t("#03140c"),
     "--color-background-surface": t("#03140c"),
-    "--color-background-card": t("#0a2618"),
-    "--color-background-muted": t("#0f3522"),
-    "--color-background-popover": t("#0f3522"),
-    "--color-border-emphasized": t("#1f5c3e"),
-    "--color-border-control": t("#2f7d56"),
-    "--color-border": t("#b8ffd826"),
-    "--color-text-primary": t("#eefff5"),
-    "--color-text-secondary": t("#a3d1b6"),
-    "--color-accent": t("#1fbf73"),
-    "--color-accent-muted": t("#1fbf7333"),
-    "--color-text-accent": t("#6ff0aa"),
+    "--color-background-card": t("#ffffff0f"),
+    "--color-background-muted": t("#ffffff14"),
+    "--color-background-popover": t("#0c2a1bd9"),
+    "--color-border-emphasized": t("#ffffff2e"),
+    "--color-border-control": t("#ffffff38"),
+    "--color-border": t("#ffffff1f"),
+    "--color-text-primary": t("#f4fff9"),
+    "--color-text-secondary": t("#b9dcc8"),
+    "--color-accent": t("#22c97a"),
+    "--color-accent-muted": t("#22c97a33"),
+    "--color-text-accent": t("#7ff5b5"),
     "--color-on-accent": t("#ffffff"),
+    "--radius-container": t("1.5rem"),
+    "--radius-element": t("0.9rem"),
+    "--radius-inner": t("0.6rem"),
 
     // Lift colours: squat coral, bench electric blue, deadlift gold.
     "--color-background-red": t("#ff5d73"),
@@ -56,39 +60,41 @@ export const vividTheme = defineTheme({
     "--color-info": t("#3da5ff"),
     "--color-text-info": t("#7cc2ff"),
   },
-  // 3D surfaces: a light top edge, a darker underside lip, and a soft drop shadow, so controls read as raised
-  // and fields as recessed. Hover/press motion lives in src/motion.css.
+  // Glass: a bright specular rim on top, a faint inner edge, a sheen that fades down the surface and a soft
+  // shadow underneath. Fields are a darker frosted well. Blur and press motion live in src/motion.css.
   components: {
     button: {
       base: {
-        backgroundImage: "linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.04) 55%, rgba(0,0,0,.16))",
-        boxShadow: "inset 0 1px 0 rgba(255,255,255,.35), inset 0 -2px 0 rgba(0,0,0,.28), 0 4px 0 #021009, 0 8px 18px rgba(0,0,0,.45)",
+        borderRadius: "9999px",
+        backgroundImage: "linear-gradient(180deg, rgba(255,255,255,.26), rgba(255,255,255,.07) 50%, rgba(255,255,255,.12))",
+        boxShadow: "inset 0 1px 0 rgba(255,255,255,.55), inset 0 0 0 1px rgba(255,255,255,.14), inset 0 -1px 1px rgba(255,255,255,.12), 0 8px 22px rgba(0,0,0,.28)",
       },
-      "variant:primary": { boxShadow: "inset 0 1px 0 rgba(255,255,255,.45), inset 0 -2px 0 rgba(0,0,0,.25), 0 4px 0 #0b6b3c, 0 10px 24px rgba(31,191,115,.45)" },
-      "variant:destructive": { boxShadow: "inset 0 1px 0 rgba(255,255,255,.4), inset 0 -2px 0 rgba(0,0,0,.25), 0 4px 0 #a3203a, 0 10px 22px rgba(255,93,115,.35)" },
+      "variant:primary": { boxShadow: "inset 0 1px 0 rgba(255,255,255,.6), inset 0 0 0 1px rgba(255,255,255,.2), inset 0 -2px 4px rgba(0,60,30,.25), 0 10px 26px rgba(34,201,122,.4)" },
+      "variant:destructive": { boxShadow: "inset 0 1px 0 rgba(255,255,255,.55), inset 0 0 0 1px rgba(255,255,255,.18), 0 10px 24px rgba(255,93,115,.32)" },
       "variant:ghost": { backgroundImage: "none", boxShadow: "none" },
     },
     card: {
       base: {
-        backgroundImage: "linear-gradient(160deg, rgba(90,240,160,.10), rgba(90,240,160,0) 45%, rgba(0,0,0,.18))",
-        boxShadow: "inset 0 1px 0 rgba(255,255,255,.12), 0 2px 0 #010a05, 0 18px 40px -12px rgba(0,0,0,.7), 0 6px 14px rgba(0,0,0,.35)",
+        backgroundImage: "linear-gradient(150deg, rgba(255,255,255,.14), rgba(255,255,255,.03) 38%, rgba(255,255,255,.02) 70%, rgba(255,255,255,.06))",
+        boxShadow: "inset 0 1px 0 rgba(255,255,255,.4), inset 0 0 0 1px rgba(255,255,255,.1), inset 0 -1px 0 rgba(255,255,255,.06), 0 24px 60px -24px rgba(0,0,0,.65)",
       },
     },
     "segmented-control": {
-      base: { boxShadow: "inset 0 2px 6px rgba(0,0,0,.55), inset 0 -1px 0 rgba(255,255,255,.08)" },
+      base: { borderRadius: "9999px", backgroundColor: "rgba(0,0,0,.22)", boxShadow: "inset 0 1px 3px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.08)" },
     },
     "segmented-control-item": {
+      base: { borderRadius: "9999px" },
       selected: {
-        backgroundImage: "linear-gradient(180deg, rgba(255,255,255,.2), rgba(255,255,255,0) 60%)",
-        boxShadow: "inset 0 1px 0 rgba(255,255,255,.35), 0 3px 0 #021009, 0 6px 14px rgba(0,0,0,.45)",
+        backgroundImage: "linear-gradient(180deg, rgba(255,255,255,.34), rgba(255,255,255,.1))",
+        boxShadow: "inset 0 1px 0 rgba(255,255,255,.65), inset 0 0 0 1px rgba(255,255,255,.18), 0 4px 14px rgba(0,0,0,.3)",
       },
     },
     "text-input": {
-      base: { boxShadow: "inset 0 2px 5px rgba(0,0,0,.5), inset 0 -1px 0 rgba(255,255,255,.06)" },
+      base: { backgroundColor: "rgba(0,0,0,.22)", boxShadow: "inset 0 1px 2px rgba(0,0,0,.35), inset 0 -1px 0 rgba(255,255,255,.08)" },
     },
-    selector: { base: { boxShadow: "inset 0 2px 5px rgba(0,0,0,.5), inset 0 -1px 0 rgba(255,255,255,.06)" } },
-    "date-input": { base: { boxShadow: "inset 0 2px 5px rgba(0,0,0,.5), inset 0 -1px 0 rgba(255,255,255,.06)" } },
-    "file-input": { base: { boxShadow: "inset 0 2px 5px rgba(0,0,0,.5), inset 0 -1px 0 rgba(255,255,255,.06)" } },
-    "progress-bar-fill": { base: { backgroundImage: "linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0) 60%)", boxShadow: "0 0 12px currentColor" } },
+    selector: { base: { backgroundColor: "rgba(0,0,0,.22)", boxShadow: "inset 0 1px 2px rgba(0,0,0,.35), inset 0 -1px 0 rgba(255,255,255,.08)" } },
+    "date-input": { base: { backgroundColor: "rgba(0,0,0,.22)", boxShadow: "inset 0 1px 2px rgba(0,0,0,.35), inset 0 -1px 0 rgba(255,255,255,.08)" } },
+    "file-input": { base: { backgroundColor: "rgba(0,0,0,.22)", boxShadow: "inset 0 1px 2px rgba(0,0,0,.35), inset 0 -1px 0 rgba(255,255,255,.08)" } },
+    "progress-bar-fill": { base: { backgroundImage: "linear-gradient(180deg, rgba(255,255,255,.45), rgba(255,255,255,0) 70%)", boxShadow: "0 0 14px currentColor" } },
   },
 });
