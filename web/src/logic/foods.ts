@@ -379,6 +379,27 @@ export const BASE: Food[] = ([
   ["Besan ladoo", 480, 9, 50, 27.5, "ladoo", 35],
   ["Motichoor ladoo", 420, 5, 55, 20, "ladoo", 30],
   ["Shrikhand", 250, 6, 40, 7, "bowl", 100],
+  // Kashmiri Wazwan: typical-recipe estimates (mutton cooked in its own fat, yogurt or milk gravies).
+  // Search "wazwan" to list them all. Meat dishes include their gravy as served.
+  ["Rista (Wazwan), with gravy", 190, 13, 3, 14, "rista", 150],
+  ["Gushtaba (Wazwan), with yogurt gravy", 200, 12, 5, 15, "gushtaba", 180],
+  ["Rogan josh (Wazwan)", 200, 14, 3, 15, "bowl", 200],
+  ["Tabak maaz (Wazwan), fried ribs with bone", 245, 14, 1.5, 20, "2 ribs", 120],
+  ["Seekh kabab (Wazwan)", 260, 17, 4, 20, "kabab", 60],
+  ["Methi maaz (Wazwan)", 170, 14, 4, 11, "bowl", 150],
+  ["Aab gosht (Wazwan), milk gravy", 170, 12, 5, 11, "bowl", 200],
+  ["Marchwangan korma (Wazwan)", 200, 14, 4, 15, "bowl", 200],
+  ["Dhaniwal korma (Wazwan)", 185, 14, 4, 13, "bowl", 200],
+  ["Mutton yakhni (Wazwan)", 165, 13, 4, 11, "bowl", 200],
+  ["Waza kokur (Wazwan chicken), with bone", 150, 15, 3, 9, "piece", 150],
+  ["Kashmiri dum aloo (Wazwan)", 140, 2, 13, 9, "bowl", 150],
+  ["Nadru yakhni (Wazwan), lotus stem", 100, 3, 9, 6, "bowl", 150],
+  ["Chaman kaliya (Wazwan), paneer", 230, 11, 5, 19, "bowl", 150],
+  ["Haakh (Kashmiri collard greens)", 70, 3, 5, 4.5, "bowl", 150],
+  ["Muji chetin (Wazwan), radish chutney", 40, 1.5, 4, 2, "serving", 30],
+  ["Doon chetin (Wazwan), walnut chutney", 250, 6, 6, 23, "serving", 30],
+  ["Firni (Wazwan)", 160, 4, 24, 5, "bowl", 120],
+  ["Kashmiri kahwa, with sugar and almonds", 35, 0.5, 7, 0.6, "cup", 150, 1],
   // Meatigo cold cuts, per 100 g from each product page's nutrition table (meatigo.com, Dec 2026).
   // Portion = the pack, or one slice where the pack gives a slice count.
   ["Meatigo Chicken Smoked Ham", 92, 17.2, 1.5, 1.9, "pack", 150],
