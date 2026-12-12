@@ -400,6 +400,10 @@ export const BASE: Food[] = ([
   ["Doon chetin (Wazwan), walnut chutney", 250, 6, 6, 23, "serving", 30],
   ["Firni (Wazwan)", 160, 4, 24, 5, "bowl", 120],
   ["Kashmiri kahwa, with sugar and almonds", 35, 0.5, 7, 0.6, "cup", 150, 1],
+  // One guest's share, built from the rows above: a quarter of the trami (350 g rice, 2 seekh kababs, 2 tabak maaz ribs,
+  // 1 kokur piece, methi maaz, dhaniwal korma) plus the courses served to each guest (rista, rogan josh, aab gosht,
+  // marchwangan korma, yakhni, gushtaba, dum aloo, chaman, both chutneys, firni). Kahwa not included. 1940 g, about 3450 kcal.
+  ["Wazwan meal, one person (full spread)", 178, 10.4, 9.8, 10.9, "meal", 1940],
   // Meatigo cold cuts, per 100 g from each product page's nutrition table (meatigo.com, Dec 2026).
   // Portion = the pack, or one slice where the pack gives a slice count.
   ["Meatigo Chicken Smoked Ham", 92, 17.2, 1.5, 1.9, "pack", 150],
