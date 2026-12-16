@@ -12,10 +12,11 @@ export function loadLog(): { sessions: Record<string, Session>; cfg: Cfg } {
 export const saveLog = (sessions: Record<string, Session>, cfg: Cfg) => writeLS("pl8-log", { sessions, cfg });
 
 export async function exportBackup(sessions: Record<string, Session>, cfg: Cfg): Promise<string> {
-  const name = "pl-log-backup-" + today() + ".json", blob = new Blob([JSON.stringify({ app: "pl8-log", v: 2, exported: today(), sessions, cfg, diet: readLS("pl8-diet", {}), foods: readLS("pl8-foods", []), dietTgt: readLS("pl8-diet-tgt", {}), acts: readLS("pl8-act", {}) }, null, 1)], { type: "application/json" });
+  const name = "pl-log-backup-" + today() + ".json", blob = new Blob([JSON.stringify({ app: "pl8-log", v: 2, exported: today(), sessions, cfg, diet: readLS("pl8-diet", {}), foods: readLS("pl8-foods", []), dietTgt: readLS("pl8-diet-tgt", {}), acts: readLS("pl8-act", {}), bw: readLS("pl8-bw", {}), fav: readLS("pl8-fav", []), blocks: readLS("pl8-blocks", []) }, null, 1)], { type: "application/json" });
   const file = new File([blob], name, { type: "application/json" });
-  try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: name }); return "Backup shared. Choose Save to Files to keep it." } } catch (e) { if ((e as Error)?.name === "AbortError") return "Export cancelled." }
+  try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: name }); writeLS("pl8-lastbk", today()); return "Backup shared. Choose Save to Files to keep it." } } catch (e) { if ((e as Error)?.name === "AbortError") return "Export cancelled." }
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  writeLS("pl8-lastbk", today());
   return "Backup saved as " + name + ".";
 }
 
@@ -45,6 +46,14 @@ export async function restoreBackup(f: File, sessions: Record<string, Session>, 
   merge("pl8-diet", j.diet, x => ["g", "k", "p", "c", "f"].every(q => isNum(x[q])));
   merge("pl8-act", j.acts, x => isNum(x.k) && isNum(x.min));
   if (Array.isArray(j.foods)) { const F = readLS<any[]>("pl8-foods", []), names = new Set(F.map(x => x.n)); for (const x of j.foods) if (x && typeof x.n === "string" && !names.has(x.n)) F.push(x); writeLS("pl8-foods", F.slice(0, 200)) }
+  if (j.bw && typeof j.bw === "object") { const B = readLS<Record<string, number>>("pl8-bw", {}); for (const [d, v] of Object.entries(j.bw)) if (/^\d{4}-\d{2}-\d{2}$/.test(d) && isNum(v) && (v as number) > 20 && (v as number) < 400 && !(d in B)) { B[d] = v as number; n++ } writeLS("pl8-bw", B) }
+  if (Array.isArray(j.fav)) { const F = new Set(readLS<string[]>("pl8-fav", [])); for (const x of j.fav) if (typeof x === "string" && x.length < 120) F.add(x); writeLS("pl8-fav", [...F].slice(0, 100)) }
+  // Finished blocks: add any this phone doesn't have (matched by start date); their sessions get the same checks.
+  if (Array.isArray(j.blocks)) { const B = readLS<any[]>("pl8-blocks", []), have = new Set(B.map(b => b.started));
+    for (const b of j.blocks) if (b && typeof b.started === "string" && !have.has(b.started) && b.sessions && typeof b.sessions === "object") {
+      const S: Record<string, Session> = {}; for (const [k, v] of Object.entries(b.sessions) as [string, Session][]) { const m = /^w([1-8])-d([0-5])$/.exec(k); if (m && v && typeof v === "object" && +v.week === +m[1] && +v.day === +m[2]) S[k] = v }
+      B.push({ started: b.started, ended: String(b.ended || ""), sessions: S, maxes: typeof b.maxes === "object" && b.maxes ? b.maxes : {} }); n++ }
+    writeLS("pl8-blocks", B.sort((a, b) => a.started < b.started ? -1 : 1)) }
   if (j.dietTgt && typeof j.dietTgt === "object" && !localStorage.getItem("pl8-diet-tgt")) writeLS("pl8-diet-tgt", j.dietTgt);
   if (!saveLog(sessions, cfg)) throw new Error("phone storage is full or blocked");
   return `Restored ${n} new item${n === 1 ? "" : "s"} (sessions, food and activity entries) from ${f.name}.`;

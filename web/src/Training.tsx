@@ -25,7 +25,9 @@ import {
   lastWeight, weekly, bestText, nextOpen, autoMet, sessionKcal, type Lift, type Session, type Cfg, type SetVal, type SetRow,
   type AccVal,
 } from "./logic/program";
-import { loadLog, saveLog, exportBackup, restoreBackup } from "./logic/store";
+import { loadLog, saveLog, exportBackup, restoreBackup, writeLS } from "./logic/store";
+import { lastLift, lastAcc, warmups, plates as platesFor, backoffs, tonnage, readBlocks, blockMaxes } from "./logic/lifting";
+import { latestBw } from "./logic/body";
 import Plates from "./Plates";
 import Chart from "./Chart";
 
@@ -51,7 +53,7 @@ function fillForm(s: Session | undefined, cfg: Cfg, w: number, d: number): Form 
     const R = plan(k, w), saved = s?.lifts?.[k] || [];
     L[k] = Array.from({ length: Math.max(R.length, saved.length) }, (_, i) => ({ w: s2(saved[i]?.w), r: i < R.length ? s2(saved[i]?.r ?? R[i].r) : s2(saved[i]?.r), rpe: s2(saved[i]?.rpe) }));
   }
-  return { lifts: L, acc: accs(w, d).map((a, i) => accSets(s?.acc?.[i], +a[1])), dur: s2(s?.dur || ""), bw: s2(s?.bw ?? cfg.bw), ht: s2(s?.ht ?? cfg.ht ?? ""), age: s2(s?.age ?? cfg.age ?? ""), met: String(s?.metMode ?? cfg.met), notes: s?.notes ?? "", date: s?.date ?? today() };
+  return { lifts: L, acc: accs(w, d).map((a, i) => accSets(s?.acc?.[i], +a[1])), dur: s2(s?.dur || ""), bw: s2(s?.bw ?? latestBw() ?? cfg.bw), ht: s2(s?.ht ?? cfg.ht ?? ""), age: s2(s?.age ?? cfg.age ?? ""), met: String(s?.metMode ?? cfg.met), notes: s?.notes ?? "", date: s?.date ?? today() };
 }
 
 export default function Training() {
@@ -69,13 +71,11 @@ export default function Training() {
   const upd = (p: Partial<Form>) => setForm(f => ({ ...f, ...p }));
   const setSet = (k: string, i: number, fld: keyof SetIn, v: string) => setForm(f => {
     const old = f.lifts[k], rows = old.map((x, j) => j === i ? { ...x, [fld]: v } : x), R = plan(k, w);
-    // Typing a top-set weight fills the back-off sets at the plan's −% from the heaviest top set. A back-off weight you
-    // changed by hand is kept; one that is empty or still holds the old automatic value follows the new top set.
-    if (fld === "w" && R[i]?.top && R.some(r => r.off)) {
-      const top = (L: SetIn[]) => Math.max(0, ...L.filter((_, j) => R[j]?.top).map(x => +x.w || 0));
-      const auto = (b: number, off: number) => b ? String(r25(b * (1 - off / 100))) : "";
-      const b0 = top(old), b1 = top(rows);
-      rows.forEach((x, j) => { const off = R[j]?.off; if (off && (x.w === "" || x.w === auto(b0, off))) rows[j] = { ...x, w: auto(b1, off) } });
+    // Changing a top set (weight, reps or RPE) refills the back-off sets from it. A back-off weight you
+    // changed by hand is kept; one that is empty or still holds the old automatic value follows.
+    if (R[i]?.top && !R[i]?.off && R.some(r => r.off)) {
+      const a = backoffs(R, old).w, b = backoffs(R, rows).w;
+      rows.forEach((x, j) => { if (R[j]?.off && (x.w === "" || x.w === a[j])) rows[j] = { ...x, w: b[j] } });
     }
     return { ...f, lifts: { ...f.lifts, [k]: rows } };
   });
@@ -90,7 +90,16 @@ export default function Training() {
 
   const plates = (["Squat", "Bench", "Deadlift"] as Lift[]).map(t => { const v = maxHistory(sessions, t), cur = v.at(-1) ?? null; return { t, cur, d: v.length > 1 ? Math.round(cur!) - Math.round(v[0]) : null } });
   const S = ordered(sessions), tm = S.reduce((a, x) => a + (x.dur || 0), 0), tk = S.reduce((a, x) => a + (x.kcal || 0), 0);
-  const wk = weekly(sessions);
+  const wk = weekly(sessions), ton = tonnage(sessions), blocks = readBlocks();
+  const [newArmed, setNewArmed] = useState(false);
+  function newBlock() {
+    if (!newArmed) { setNewArmed(true); return }
+    const B = [...readBlocks(), { started: S[0]?.date || today(), ended: today(), sessions, maxes: blockMaxes(sessions, t => currentMax(sessions, t)) }];
+    // Archive first; only clear the log if the archive was written.
+    if (!writeLS("pl8-blocks", B) || !saveLog({}, cfg)) { setStatus("Couldn't start a new block (phone storage is full or blocked). Nothing was changed."); setNewArmed(false); return }
+    setData({ sessions: {}, cfg }); setSel({ w: 1, d: 0 }); setForm(fillForm(undefined, cfg, 1, 0)); setNewArmed(false);
+    setStatus("New block started. Your last block is saved under Past blocks, and its maxes carry over.");
+  }
 
   async function save() {
     if (!L) { setStatus("Week 8 Friday is a rest day; nothing to log."); return }
@@ -185,7 +194,17 @@ export default function Training() {
                         {form.lifts[k].length > R.length ? i >= R.length ? <IconButton variant="ghost" size="sm" label={`Remove ${lf.n} set ${i + 1}`} icon={<Icon icon="close" />} onClick={() => delSet(k, i)} /> : <Text style={{ width: "2rem" }}> </Text> : null}
                       </HStack>) })}
                   </VStack>
-                  {R.some(r => r.off) ? <Text type="supporting" size="xsm">Back-off sets fill in automatically from your heaviest top set, at the drop shown in the plan.</Text> : null}
+                  {(() => {
+                    const rowsK = form.lifts[k] || [], bo = backoffs(R, rowsK), last = lastLift(sessions, w, d, k);
+                    const topW = Math.max(0, ...rowsK.filter((_, i) => R[i]?.top && !R[i]?.off).map(x => +x.w || 0)) || Math.max(0, ...sug.filter((_, i) => R[i]?.top).map(v => v || 0));
+                    const wu = warmups(topW), kgs = [...new Set(rowsK.map((x, i) => +x.w || sug[i] || 0).filter(v => v >= 20))].sort((a, b) => b - a);
+                    return <VStack gap={1}>
+                      {R.some(r => r.off) ? <Text type="supporting" size="xsm">Back-off sets fill in from your heaviest top set at the plan's drop{bo.extra > 0.5 ? `, plus ${bo.extra.toFixed(1)}% because the top set was harder than planned` : ""}.</Text> : null}
+                      {last ? <Text type="supporting" size="xsm">Last time ({last.split(": ")[0]}): {last.split(": ")[1]}</Text> : null}
+                      {wu.length ? <Text type="supporting" size="xsm">Warm-up to {topW} kg: {wu.map(([kg, r]) => (kg === 20 ? "bar" : kg) + " × " + r).join(", ")}</Text> : null}
+                      {kgs.length ? <Text type="supporting" size="xsm">Plates per side (20 kg bar): {kgs.slice(0, 3).map(kg => { const p = platesFor(kg); return p ? `${kg} → ${p.out.join(" + ") || "bar only"}${p.left ? ` (+${p.left} kg won't load)` : ""}` : "" }).join(" · ")}</Text> : null}
+                    </VStack>;
+                  })()}
                   <HStack><Button size="sm" variant="ghost" label="+ Add set" onClick={() => setForm(f => ({ ...f, lifts: { ...f.lifts, [k]: [...f.lifts[k], { w: "", r: "", rpe: "" }] } }))} /></HStack>
                 </VStack>);
             })}
@@ -197,6 +216,7 @@ export default function Training() {
                 {A.map((a, i) => <VStack key={a[0]} gap={2} paddingBlock={2}>
                   {i ? <Divider /> : null}
                   <HStack gap={2} hAlign="between" align="center" wrap="wrap"><Text weight="medium">{a[0]}</Text><Text type="supporting">{a[1]} × {a[2]}</Text></HStack>
+                  {(() => { const l = lastAcc(sessions, w, d, a[0], a[2].replace(/ light$/, "")); return l ? <Text type="supporting" size="xsm">Last time ({l.text.split(": ")[0]}): {l.text.split(": ")[1]}{l.heavier ? <Text weight="semibold" color="accent" size="xsm"> · You hit the top of the range: go heavier.</Text> : null}</Text> : null })()}
                   <VStack gap={1.5} role="table" aria-label={`${a[0]} sets`}>
                     <HStack gap={1.5} role="row">
                       <Text type="supporting" role="columnheader" style={{ width: "2.25rem" }}>Set</Text>
@@ -265,7 +285,16 @@ export default function Training() {
 
         <Card elevation="low">
           <VStack gap={3}>
-            <Heading level={2}>Bodyweight</Heading>
+            <Heading level={2}>Weekly volume</Heading>
+            <Chart label="Tonnage per week for squat, bench and deadlift" dp={1} unit="t" empty="Log a competition squat, bench or deadlift with weight and reps."
+              series={(Object.keys(ton) as Lift[]).map(t => ({ name: t, color: LIFT_COLOR[t], pts: ton[t].map((v, x) => v ? [x, v / 1000, `${t}, week ${x}: ${(v / 1000).toFixed(1)} t`] as [number, number, string] : null).filter(Boolean) as [number, number, string][] }))} />
+            <Text type="supporting" size="xsm">Tonnage is weight × reps added up for the competition lifts (main and volume days), in tonnes. Accessories and variations aren't counted. A sudden jump week to week is a sign to watch recovery.</Text>
+          </VStack>
+        </Card>
+
+        <Card elevation="low">
+          <VStack gap={3}>
+            <Heading level={2}>Bodyweight at sessions</Heading>
             <Chart label="Bodyweight recorded with each logged session" dp={1} empty="Your bodyweight is saved with each session. Update the Bodyweight box and save."
               series={[{ name: "Bodyweight", color: "var(--color-text-primary)", pts: S.filter(x => +x.bw > 0).map(x => [x.week + x.day / 6, +x.bw, `Week ${x.week} ${DAYS[x.day]} (${x.date}): ${x.bw} kg`] as [number, number, string]) }]} />
           </VStack>
@@ -286,6 +315,18 @@ export default function Training() {
               { key: "kcal", header: "Energy", renderCell: x => <VStack gap={0.5}><Text hasTabularNumbers>{+x.kcal || 0} kcal</Text><Text type="supporting">{+x.dur || 0} min</Text></VStack> },
             ]} />
         </VStack>
+
+        {w === 8 || S.some(x => x.week === 8) || blocks.length ? <Card elevation="low">
+          <VStack gap={3}>
+            <Heading level={2}>Next block</Heading>
+            {(() => { const m = blockMaxes(sessions, t => currentMax(sessions, t)); return <Text>When you finish week 8, start a new 8-week block. These weeks are saved under Past blocks, the log starts again at week 1, and your maxes carry over for the weight suggestions{Object.keys(m).length ? `: ${Object.entries(m).map(([t, v]) => `${t} ${v} kg`).join(", ")}` : ""}. Test-day attempts count first; otherwise your best estimate.</Text> })()}
+            <HStack><Button variant={newArmed ? "destructive" : "secondary"} label={newArmed ? "Tap again to start a new block" : "Start a new block"} onClick={newBlock} isDisabled={!S.length} /></HStack>
+            {blocks.length ? <VStack gap={1}>
+              <Text type="label">Past blocks</Text>
+              {blocks.map((b, i) => <Text key={b.started} type="supporting">Block {i + 1}: {b.started} to {b.ended}, {Object.keys(b.sessions || {}).length} sessions{Object.keys(b.maxes || {}).length ? " · " + Object.entries(b.maxes).map(([t, v]) => `${t} ${v}`).join(", ") + " kg" : ""}</Text>)}
+            </VStack> : null}
+          </VStack>
+        </Card> : null}
 
         <Card variant="muted">
           <VStack gap={3}>

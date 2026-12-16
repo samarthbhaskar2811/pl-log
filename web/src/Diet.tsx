@@ -19,12 +19,16 @@ import { EmptyState } from "@astryxdesign/core/EmptyState";
 import Critter from "./Critter";
 import CountUp from "./CountUp";
 import type { Food } from "./logic/foods";
-import { type Entry, type Tgt, r1, num, defaults, targets, totals, workoutBurn, body, maint, amount, perText, search, searchOnline } from "./logic/diet";
+import { type Entry, type Tgt, r1, num, defaults, targets, totals, workoutBurn, body, maint, amount, perText, search, searchOnline, lookupBarcode, readBarcode } from "./logic/diet";
+import { BASE, PER } from "./logic/foods";
+import { readBw, writeBw, trend, realBurn, addDays } from "./logic/body";
+import WeightChart from "./WeightChart";
+import { FileInput } from "@astryxdesign/core/FileInput";
 import { readLS, writeLS } from "./logic/store";
 import { today } from "./logic/program";
 import { ACTS, type Act, actKcal, actBurn, readActs } from "./logic/activities";
 
-const VERSION = "Version 18 · liquid glass";
+const VERSION = "Version 19 · weigh-ins, quick add, barcodes";
 
 export default function Diet() {
   const [log, setLog] = useState(() => readLS<Record<string, Entry[]>>("pl8-diet", {}));
@@ -42,9 +46,51 @@ export default function Diet() {
   const [act, setAct] = useState({ i: "1", min: "30", n: "", k: "" });
   const [aMsg, setAMsg] = useState("");
   const [nf, setNf] = useState({ n: "", k: "", p: "", c: "", f: "", sl: "", sg: "" });
+  const [bw, setBw] = useState(readBw);
+  const [bwIn, setBwIn] = useState(""), [bwMsg, setBwMsg] = useState("");
+  const [favs, setFavs] = useState(() => readLS<string[]>("pl8-fav", []));
+  const [code, setCode] = useState(""), [photo, setPhoto] = useState<File | null>(null);
 
   const list = log[day] || [], t = totals(list), g = targets(tgt), kc = t.k || 1, wBurn = workoutBurn(day), dayActs = acts[day] || [], aBurn = actBurn(dayActs), burn = wBurn + aBurn, goal = g.kcal + burn, b = body();
   const dayLbl = day === today() ? "today" : day;
+
+  // A logged entry back to a food: the built-in or saved food by name, else per-100 values rebuilt from the entry.
+  const foodFor = (e: Entry): Food => mine.concat(BASE, PER).find(f => f.n === e.n) ?? { n: e.n, k: e.k / e.g * 100, p: e.p / e.g * 100, c: e.c / e.g * 100, f: e.f / e.g * 100, sl: e.u || "", sg: e.u ? 1 : 0, u: e.u, ml: e.ml, src: "you" };
+  const recent = (() => { const seen = new Map<string, Entry>(); for (const d of Object.keys(log).sort().reverse()) for (const e of [...log[d]].reverse()) if (!seen.has(e.n)) seen.set(e.n, e); return seen })();
+  const quick = [...favs.filter(n => recent.has(n) || mine.concat(BASE, PER).some(f => f.n === n)), ...[...recent.keys()].filter(n => !favs.includes(n))].slice(0, 10);
+  function quickAdd(n: string) {
+    const e = recent.get(n), f = e ? foodFor(e) : mine.concat(BASE, PER).find(x => x.n === n); if (!f) return;
+    setPick(f); setRes({ list: [], online: false }); setQ("");
+    if (e && !f.u) { setUnit("g"); setAmt(String(r1(e.g))) } else if (e && f.u) { setUnit("s"); setAmt(String(r1(e.g))) } else { setUnit(f.sg ? "s" : "g"); setAmt(f.sg ? "1" : "100") }
+  }
+  const toggleFav = (n: string) => { const nf2 = favs.includes(n) ? favs.filter(x => x !== n) : [n, ...favs].slice(0, 100); setFavs(nf2); writeLS("pl8-fav", nf2) };
+  const prev = addDays(day, -1), prevList = log[prev] || [];
+  function copyPrev() {
+    const copies = prevList.map(e => ({ ...e, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8) }));
+    const nl = { ...log, [day]: [...list, ...copies] }; setLog(nl);
+    setMsg(writeLS("pl8-diet", nl) ? `Copied ${copies.length} foods from ${prev === addDays(today(), -1) ? "yesterday" : prev}.` : "Phone storage is full; these entries may not be kept.");
+  }
+  async function scan(c: string) {
+    if (!navigator.onLine) { setMsg("You're offline. Barcode lookup needs a connection."); return }
+    setMsg("Looking up barcode " + c + "…");
+    try { const f = await lookupBarcode(c); if (f) { choose(f); setMsg("Found on Open Food Facts, a crowd-sourced database: check it against the label.") } else setMsg(`Barcode ${c} isn't on Open Food Facts. Create the food yourself from the label.`) }
+    catch { setMsg("Barcode lookup failed. Check your connection, or create the food yourself.") }
+  }
+  async function scanPhoto(f: File | null) {
+    setPhoto(f); if (!f) return; setMsg("Reading the barcode…");
+    const c = await readBarcode(f).catch(() => null); setPhoto(null);
+    if (c) { setCode(c); await scan(c) } else setMsg("Couldn't read a barcode in that photo. Try closer and in good light, or type the number.");
+  }
+  function saveBw() {
+    const v = +bwIn; if (!(v > 20 && v < 400)) { setBwMsg("Enter your weight in kg."); return }
+    const nb = { ...bw, [day]: Math.round(v * 10) / 10 }; setBw(nb); setBwIn("");
+    setBwMsg(writeBw(nb) ? `Saved ${v} kg for ${dayLbl}.` : "Phone storage is full; this weigh-in may not be kept.");
+  }
+  const tr = trend(bw), last28 = tr.filter(([d]) => d > addDays(today(), -42)), wkAgo = tr.filter(([d]) => d <= addDays(today(), -7)).at(-1);
+  // Today is still being logged, so only finished days count toward the average intake.
+  const rb = realBurn(bw, d => d < today() && log[d]?.length ? totals(log[d]).k : null, today());
+  const week = Array.from({ length: 7 }, (_, i) => addDays(day, i - 6)).map(d => { const L = log[d] || [], T = totals(L), gl = g.kcal + workoutBurn(d) + actBurn(acts[d] || []); return { d, n: L.length, k: T.k, p: T.p, gl } });
+  const wl = week.filter(x => x.n);
 
   const onQ = (v: string) => { setQ(v); const l = search(v, mine); setRes({ list: l, online: false }); setMsg(v.trim() && !l.length ? "Not in the built-in list. Try the online search or create it." : "") };
   const choose = (f: Food) => { setPick(f); setUnit(f.sg ? "s" : "g"); setAmt(f.sg ? "1" : "100"); setRes({ list: [], online: false }); setQ("") };
@@ -130,6 +176,12 @@ export default function Diet() {
               {res.list.map((f, i) => <ListItem key={i + f.n} label={f.n} description={perText(f) + (res.online ? " · Open Food Facts" : f.src === "you" ? " · yours" : "")} onClick={() => choose(f)} endContent={<Icon icon="chevronRight" color="secondary" />} />)}
             </List>
           </Card> : null}
+          {!q && !pick && quick.length ? <VStack gap={2}>
+            <Text type="label">Quick add</Text>
+            <HStack gap={2} wrap="wrap">{quick.map(n => <Button key={n} size="sm" label={(favs.includes(n) ? "★ " : "") + (n.length > 30 ? n.slice(0, 29) + "…" : n)} onClick={() => quickAdd(n)} />)}</HStack>
+            <Text type="supporting" size="xsm">Your favourites, then foods you logged recently, with the amount you had last time.</Text>
+          </VStack> : null}
+          {!list.length && prevList.length && !pick ? <HStack><Button label={`Copy ${prevList.length} foods from ${prev === addDays(today(), -1) ? "yesterday" : prev}`} onClick={copyPrev} /></HStack> : null}
           {pick ? <Card elevation="med">
             <VStack gap={3}>
               <Heading level={3}>{pick.n}</Heading>
@@ -139,12 +191,18 @@ export default function Diet() {
                   options={[...(pick.sg ? [{ value: "s", label: (pick.sl || "serving") + (pick.u ? "" : ` (${r1(pick.sg)} ${pick.ml ? "ml" : "g"})`) }] : []), ...(pick.u ? [] : [{ value: "g", label: pick.ml ? "ml" : "grams" }])]} />
               </Grid>
               <Text type="supporting">{amount(grams(), pick)}: {Math.round(pick.k * pm)} kcal · protein {r1(pick.p * pm)} g · carbs {r1(pick.c * pm)} g · fat {r1(pick.f * pm)} g</Text>
-              <HStack gap={2}><Button variant="primary" label={`Add to ${dayLbl}`} onClick={addPicked} /><Button variant="ghost" label="Cancel" onClick={() => setPick(null)} /></HStack>
+              <HStack gap={2} wrap="wrap"><Button variant="primary" label={`Add to ${dayLbl}`} onClick={addPicked} /><Button variant="ghost" label="Cancel" onClick={() => setPick(null)} />
+                <Button variant="ghost" label={favs.includes(pick.n) ? "★ Favourite" : "☆ Add to favourites"} onClick={() => toggleFav(pick.n)} /></HStack>
             </VStack>
           </Card> : null}
           <HStack gap={2} wrap="wrap">
             <Button label="Search packaged foods online" icon={<Icon icon="search" />} clickAction={online} />
             <Button label="Create a food" onClick={() => { setNf(f => ({ ...f, n: q.trim() })); setCreating(true) }} />
+          </HStack>
+          <HStack gap={2} wrap="wrap" align="end">
+            <FileInput label="Scan a barcode photo" isLabelHidden placeholder="Scan barcode (photo)" accept="image/*" value={photo} onChange={x => scanPhoto(x as File | null)} />
+            <TextInput label="Barcode number" isLabelHidden placeholder="or type the barcode number" inputMode="numeric" width="14rem" value={code} onChange={v => setCode(v.replace(/\D/g, "").slice(0, 14))} onEnter={() => code && scan(code)} />
+            {code ? <Button label="Look up" onClick={() => scan(code)} /> : null}
           </HStack>
           {creating ? <Card elevation="med">
             <VStack gap={3}>
@@ -201,6 +259,38 @@ export default function Diet() {
               { key: "id", header: "", width: pixel(48), renderCell: a => <IconButton variant="ghost" size="sm" label={`Remove ${a.n}`} icon={<Icon icon="close" />} onClick={() => removeAct(a.id)} /> },
             ]} /> : null}
         </VStack>
+
+        <VStack gap={3}>
+          <Heading level={2}>This week</Heading>
+          <Text type="supporting">{wl.length} of 7 days logged ({week[0].d.slice(5)} to {week[6].d.slice(5)}){wl.length ? ` · average ${Math.round(wl.reduce((a, x) => a + x.k, 0) / wl.length)} kcal and ${Math.round(wl.reduce((a, x) => a + x.p, 0) / wl.length)} g protein · protein target hit on ${wl.filter(x => x.p >= g.pro).length} · calories on target ${wl.filter(x => x.k <= x.gl).length}` : ""}</Text>
+          <Table<typeof week[0]> density="compact" idKey="d" data={week.slice().reverse()}
+            columns={[
+              { key: "d", header: "Day", renderCell: x => <Text>{x.d === today() ? "Today" : new Date(x.d + "T12:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}</Text> },
+              { key: "k", header: "kcal", renderCell: x => <Text hasTabularNumbers weight={x.n && x.k > x.gl ? "semibold" : undefined}>{x.n ? `${Math.round(x.k)} / ${x.gl}${x.k > x.gl ? " (over)" : ""}` : "—"}</Text> },
+              { key: "p", header: "Protein", renderCell: x => <Text hasTabularNumbers color={x.n && x.p >= g.pro ? "accent" : undefined}>{x.n ? `${Math.round(x.p)} g` : "—"}</Text> },
+            ]} />
+        </VStack>
+
+        <Card elevation="low">
+          <VStack gap={3}>
+            <Heading level={2}>Bodyweight</Heading>
+            <HStack gap={2} align="end" wrap="wrap">
+              <TextInput label={`Weigh-in for ${dayLbl} (kg)`} inputMode="decimal" placeholder={bw[day] ? String(bw[day]) : "morning, after the toilet"} value={bwIn} onChange={setBwIn} onEnter={saveBw} width="14rem" />
+              <Button variant="primary" label="Save weight" onClick={saveBw} />
+            </HStack>
+            {bwMsg ? <Text type="supporting" aria-live="polite">{bwMsg}</Text> : null}
+            {tr.length ? <>
+              <Text>Trend <Text weight="semibold" color="primary">{tr.at(-1)![2].toFixed(1)} kg</Text>{wkAgo ? ` · ${(tr.at(-1)![2] - wkAgo[2]) <= 0 ? "" : "+"}${(tr.at(-1)![2] - wkAgo[2]).toFixed(1)} kg over the last week` : ""}</Text>
+              <WeightChart pts={last28} />
+            </> : <Text type="supporting">Weigh yourself each morning. The trend line smooths out day-to-day water swings.</Text>}
+            <VStack gap={1}>
+              <Text type="label">Your real daily burn</Text>
+              {"burn" in rb ? <Text><Text weight="semibold" color="accent">{rb.burn!.toLocaleString()} kcal a day</Text>: you ate {rb.intake!.toLocaleString()} on average and {rb.perWeek! <= 0 ? "lost" : "gained"} {Math.abs(rb.perWeek!).toFixed(2)} kg a week over {rb.days} days.</Text>
+                : <Text type="supporting">{rb.need}</Text>}
+              <Text type="supporting" size="xsm">Worked out from the last 4 weeks of weigh-ins and food logs (7,700 kcal per kg). It already includes your training and activities. In the first 1–2 weeks of a low-carb diet most of the loss is water, so it reads high until then. The formula estimate is about {maint()} kcal.</Text>
+            </VStack>
+          </VStack>
+        </Card>
 
         <Divider />
         <VStack gap={3}>

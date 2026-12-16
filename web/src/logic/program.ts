@@ -65,7 +65,9 @@ export type Cfg = { bw: number; ht: number | null; age: number | null; met: stri
 
 export function ordered(sessions: Record<string, Session>) { return Object.values(sessions).filter(s => s && s.week).sort((a, b) => a.week - b.week || a.day - b.day) }
 const best = (sets: SetVal[]) => Math.max(0, ...sets.map(x => e1(x.w, x.r, x.rpe) || 0));
-export function currentMax(sessions: Record<string, Session>, t: Lift) { let b: number | null = null; for (const s of ordered(sessions)) for (const [k, sets] of Object.entries(s.lifts || {})) if (LIFT[k]?.t === t) { const v = best(sets); if (v) b = v } return b }
+// Before anything is logged in a new block, the maxes carried over from the last finished block stand in.
+const carried = (t: Lift): number | null => { try { const b = JSON.parse(localStorage.getItem("pl8-blocks") || "[]"); return +b.at(-1)?.maxes?.[t] || null } catch { return null } };
+export function currentMax(sessions: Record<string, Session>, t: Lift) { let b: number | null = null; for (const s of ordered(sessions)) for (const [k, sets] of Object.entries(s.lifts || {})) if (LIFT[k]?.t === t) { const v = best(sets); if (v) b = v } return b ?? carried(t) }
 export function maxHistory(sessions: Record<string, Session>, t: Lift) { const vals: number[] = []; for (const s of ordered(sessions)) for (const [k, sets] of Object.entries(s.lifts || {})) if (LIFT[k]?.t === t) { const v = best(sets); if (v) vals.push(v) } return vals }
 export function lastWeight(sessions: Record<string, Session>, k: string) { let w: number | null = null; for (const s of ordered(sessions)) { const x = (s.lifts?.[k] || []).find(x => +(x.w ?? 0) > 0); if (x) w = x.w as number } return w }
 export function weekly(sessions: Record<string, Session>) { // best e1RM per lift per week, competition lifts only
