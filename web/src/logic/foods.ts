@@ -434,6 +434,23 @@ export const BASE: Food[] = ([
 // Chain menu items, per item as served: [name, kcal, protein, carbs, fat, unit].
 // Stored ×100 so the per-100 maths above works with "1 unit" = 1 g.
 export const PER: Food[] = ([
+  // Nomad x SuperYou high protein pizzas, per whole pizza (4 slices). Protein is Nomad's own figure from its
+  // Zomato menu (Dec 2026); calories, carbs and fat are not published, so they are estimates for a ~10" pizza.
+  ["Nomad SuperYou protein pizza, sourdough Double Cheese Margherita", 602, 30, 80, 18, "pizza"],
+  ["Nomad SuperYou protein pizza, sourdough Mediterranean Power Veg", 601, 28, 84, 17, "pizza"],
+  ["Nomad SuperYou protein pizza, sourdough Peri Peri Chicken", 633, 40, 80, 17, "pizza"],
+  ["Nomad SuperYou protein pizza, sourdough Flame Grilled Chicken", 623, 40, 82, 15, "pizza"],
+  ["Nomad SuperYou protein pizza, thin crust Margherita", 504, 30, 60, 16, "pizza"],
+  ["Nomad SuperYou protein pizza, thin crust All Veg with feta", 454, 20, 62, 14, "pizza"],
+  ["Nomad SuperYou protein pizza, thin crust Chicken Overload", 588, 42, 60, 20, "pizza"],
+  ["Nomad SuperYou protein pizza, thin crust Pepperoni (pork)", 584, 32, 60, 24, "pizza"],
+  ["Nomad SuperYou protein pizza, breakfast Mediterranean Feta", 644, 36, 80, 20, "pizza"],
+  ["Nomad SuperYou protein pizza, breakfast Smoky Mushroom", 617, 34, 82, 17, "pizza"],
+  ["Nomad SuperYou protein pizza, breakfast Peri Peri Paneer Power", 714, 40, 80, 26, "pizza"],
+  ["Nomad SuperYou protein pizza, breakfast Sun-Dried Tomato Tuscan Egg", 772, 50, 80, 28, "pizza"],
+  ["Nomad SuperYou protein pizza, breakfast Bacon & Egg Power", 800, 48, 80, 32, "pizza"],
+  ["Nomad SuperYou protein pizza, breakfast Lean Chicken Sausage Sunrise", 764, 48, 80, 28, "pizza"],
+  ["Nomad SuperYou protein pizza, breakfast Peri Peri Grilled Chicken", 756, 46, 80, 28, "pizza"],
   // KFC India (KFC Nutrition & Allergen booklet V6, March 2026, via yourtrainer.in)
   ["KFC Hot & Crispy chicken", 320, 19, 16, 20, "piece"],
   ["KFC Hot & Crispy leg piece", 288, 18, 17, 17, "piece"],
