@@ -67,7 +67,18 @@ export default function Training() {
 
   const go = (nw: number, nd: number) => { setSel({ w: nw, d: nd }); setForm(fillForm(sessions[key(nw, nd)], cfg, nw, nd)); setArmed(false) };
   const upd = (p: Partial<Form>) => setForm(f => ({ ...f, ...p }));
-  const setSet = (k: string, i: number, fld: keyof SetIn, v: string) => setForm(f => ({ ...f, lifts: { ...f.lifts, [k]: f.lifts[k].map((x, j) => j === i ? { ...x, [fld]: v } : x) } }));
+  const setSet = (k: string, i: number, fld: keyof SetIn, v: string) => setForm(f => {
+    const old = f.lifts[k], rows = old.map((x, j) => j === i ? { ...x, [fld]: v } : x), R = plan(k, w);
+    // Typing a top-set weight fills the back-off sets at the plan's −% from the heaviest top set. A back-off weight you
+    // changed by hand is kept; one that is empty or still holds the old automatic value follows the new top set.
+    if (fld === "w" && R[i]?.top && R.some(r => r.off)) {
+      const top = (L: SetIn[]) => Math.max(0, ...L.filter((_, j) => R[j]?.top).map(x => +x.w || 0));
+      const auto = (b: number, off: number) => b ? String(r25(b * (1 - off / 100))) : "";
+      const b0 = top(old), b1 = top(rows);
+      rows.forEach((x, j) => { const off = R[j]?.off; if (off && (x.w === "" || x.w === auto(b0, off))) rows[j] = { ...x, w: auto(b1, off) } });
+    }
+    return { ...f, lifts: { ...f.lifts, [k]: rows } };
+  });
   const delSet = (k: string, i: number) => setForm(f => ({ ...f, lifts: { ...f.lifts, [k]: f.lifts[k].filter((_, j) => j !== i) } }));
   const delAcc = (i: number, j: number) => setForm(f => ({ ...f, acc: f.acc.map((x, a) => a === i ? x.filter((_, b) => b !== j) : x) }));
   const setAcc = (i: number, j: number, fld: "w" | "r", v: string) => setForm(f => ({ ...f, acc: f.acc.map((x, a) => a === i ? x.map((y, b) => b === j ? { ...y, [fld]: v } : y) : x) }));
@@ -174,6 +185,7 @@ export default function Training() {
                         {form.lifts[k].length > R.length ? i >= R.length ? <IconButton variant="ghost" size="sm" label={`Remove ${lf.n} set ${i + 1}`} icon={<Icon icon="close" />} onClick={() => delSet(k, i)} /> : <Text style={{ width: "2rem" }}> </Text> : null}
                       </HStack>) })}
                   </VStack>
+                  {R.some(r => r.off) ? <Text type="supporting" size="xsm">Back-off sets fill in automatically from your heaviest top set, at the drop shown in the plan.</Text> : null}
                   <HStack><Button size="sm" variant="ghost" label="+ Add set" onClick={() => setForm(f => ({ ...f, lifts: { ...f.lifts, [k]: [...f.lifts[k], { w: "", r: "", rpe: "" }] } }))} /></HStack>
                 </VStack>);
             })}
