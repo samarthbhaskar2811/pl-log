@@ -8,7 +8,9 @@ import { Button } from "@astryxdesign/core/Button";
 // 90 s for accessories). It keeps an end time rather than counting ticks, so a backgrounded tab stays right.
 // iPhone has no vibration for web apps and sleeps pages when locked, so the alert is a beep while the app is open.
 let ctx: AudioContext | null = null;
-addEventListener("pointerdown", () => { try { ctx ??= new AudioContext(); if (ctx.state === "suspended") ctx.resume() } catch { /* no audio */ } }, { passive: true });
+// Audio can only start inside a real tap; on touch screens that is the finger lifting (pointerup/touchend).
+const unlock = () => { try { ctx ??= new AudioContext(); if (ctx.state === "suspended") ctx.resume() } catch { /* no audio */ } };
+for (const ev of ["pointerup", "touchend", "keydown"]) addEventListener(ev, unlock, { passive: true });
 function beep() {
   navigator.vibrate?.([300, 120, 300]);
   if (!ctx) return;

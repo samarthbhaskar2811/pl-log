@@ -16,8 +16,12 @@ export function targets(tgt: Tgt) {
 export const totals = (list: Entry[]) => list.reduce((a, e) => ({ k: a.k + e.k, p: a.p + e.p, c: a.c + e.c, f: a.f + e.f }), { k: 0, p: 0, c: 0, f: 0 });
 // Calories burned in training sessions logged with this date (Training tab estimate).
 // Includes sessions from finished blocks ("pl8-blocks"), so past days keep their burn after a new block starts.
-export const workoutBurn = (d: string) => [readLS<any>("pl8-log", {}).sessions || {}, ...readLS<any[]>("pl8-blocks", []).map(b => b?.sessions || {})]
-  .flatMap(S => Object.values(S)).filter((s: any) => s && s.date === d).reduce((a: number, s: any) => a + (+s.kcal || 0), 0);
+export function burnByDate(): Record<string, number> {
+  const m: Record<string, number> = {};
+  for (const s of [readLS<any>("pl8-log", {}).sessions || {}, ...readLS<any[]>("pl8-blocks", []).map(b => b?.sessions || {})].flatMap(S => Object.values(S)) as any[]) if (s?.date) m[s.date] = (m[s.date] || 0) + (+s.kcal || 0);
+  return m;
+}
+export const workoutBurn = (d: string) => burnByDate()[d] || 0;
 // Maintenance: revised Harris-Benedict (men) × 1.55 for 6 training days a week.
 // Bodyweight: the latest morning weigh-in if you log them, else the one saved with your sessions.
 export function body() { const c = readLS<any>("pl8-log", {}).cfg || {}, w = readLS<Record<string, number>>("pl8-bw", {}), d = Object.keys(w).sort().at(-1); return { bw: (d && +w[d]) || +c.bw || 129, ht: +c.ht || 188, age: +c.age || 26 } }

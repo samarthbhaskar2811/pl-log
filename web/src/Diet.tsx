@@ -19,7 +19,7 @@ import { EmptyState } from "@astryxdesign/core/EmptyState";
 import Critter from "./Critter";
 import CountUp from "./CountUp";
 import type { Food } from "./logic/foods";
-import { type Entry, type Tgt, r1, num, defaults, targets, totals, workoutBurn, body, maint, amount, perText, search, searchOnline, lookupBarcode, readBarcode } from "./logic/diet";
+import { type Entry, type Tgt, r1, num, defaults, targets, totals, burnByDate, body, maint, amount, perText, search, searchOnline, lookupBarcode, readBarcode } from "./logic/diet";
 import { BASE, PER } from "./logic/foods";
 import { readBw, writeBw, trend, realBurn, addDays } from "./logic/body";
 import WeightChart from "./WeightChart";
@@ -51,7 +51,7 @@ export default function Diet() {
   const [favs, setFavs] = useState(() => readLS<string[]>("pl8-fav", []));
   const [code, setCode] = useState(""), [photo, setPhoto] = useState<File | null>(null);
 
-  const list = log[day] || [], t = totals(list), g = targets(tgt), kc = t.k || 1, wBurn = workoutBurn(day), dayActs = acts[day] || [], aBurn = actBurn(dayActs), burn = wBurn + aBurn, goal = g.kcal + burn, b = body();
+  const burnBy = burnByDate(), list = log[day] || [], t = totals(list), g = targets(tgt), kc = t.k || 1, wBurn = (burnBy[day] || 0), dayActs = acts[day] || [], aBurn = actBurn(dayActs), burn = wBurn + aBurn, goal = g.kcal + burn, b = body();
   const dayLbl = day === today() ? "today" : day;
 
   // A logged entry back to a food: the built-in or saved food by name, else per-100 values rebuilt from the entry.
@@ -89,7 +89,7 @@ export default function Diet() {
   const tr = trend(bw), last28 = tr.filter(([d]) => d > addDays(today(), -42)), wkAgo = tr.filter(([d]) => d <= addDays(today(), -7)).at(-1);
   // Today is still being logged, so only finished days count toward the average intake.
   const rb = realBurn(bw, d => d < today() && log[d]?.length ? totals(log[d]).k : null, today());
-  const week = Array.from({ length: 7 }, (_, i) => addDays(day, i - 6)).map(d => { const L = log[d] || [], T = totals(L), gl = g.kcal + workoutBurn(d) + actBurn(acts[d] || []); return { d, n: L.length, k: T.k, p: T.p, gl } });
+  const week = Array.from({ length: 7 }, (_, i) => addDays(day, i - 6)).map(d => { const L = log[d] || [], T = totals(L), gl = g.kcal + (burnBy[d] || 0) + actBurn(acts[d] || []); return { d, n: L.length, k: T.k, p: T.p, gl } });
   const wl = week.filter(x => x.n);
 
   const onQ = (v: string) => { setQ(v); const l = search(v, mine); setRes({ list: l, online: false }); setMsg(v.trim() && !l.length ? "Not in the built-in list. Try the online search or create it." : "") };

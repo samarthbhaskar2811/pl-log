@@ -64,10 +64,11 @@ export default function Training() {
   const [armed, setArmed] = useState(false);
   const [bk, setBk] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [newArmed, setNewArmed] = useState(false);
   const { w, d } = sel, s = sessions[key(w, d)], L = lifts(w, d), A = accs(w, d);
   const title = w === 8 ? W8[d] : DAY[d].t;
 
-  const go = (nw: number, nd: number) => { setSel({ w: nw, d: nd }); setForm(fillForm(sessions[key(nw, nd)], cfg, nw, nd)); setArmed(false) };
+  const go = (nw: number, nd: number) => { setSel({ w: nw, d: nd }); setForm(fillForm(sessions[key(nw, nd)], cfg, nw, nd)); setArmed(false); setNewArmed(false) };
   const upd = (p: Partial<Form>) => setForm(f => ({ ...f, ...p }));
   const setSet = (k: string, i: number, fld: keyof SetIn, v: string) => setForm(f => {
     const old = f.lifts[k], rows = old.map((x, j) => j === i ? { ...x, [fld]: v } : x), R = plan(k, w);
@@ -90,8 +91,7 @@ export default function Training() {
 
   const plates = (["Squat", "Bench", "Deadlift"] as Lift[]).map(t => { const v = maxHistory(sessions, t), cur = v.at(-1) ?? null; return { t, cur, d: v.length > 1 ? Math.round(cur!) - Math.round(v[0]) : null } });
   const S = ordered(sessions), tm = S.reduce((a, x) => a + (x.dur || 0), 0), tk = S.reduce((a, x) => a + (x.kcal || 0), 0);
-  const wk = weekly(sessions), ton = tonnage(sessions), blocks = readBlocks();
-  const [newArmed, setNewArmed] = useState(false);
+  const wk = weekly(sessions), ton = tonnage(sessions), blocks = useMemo(readBlocks, [sessions]);
   function newBlock() {
     if (!newArmed) { setNewArmed(true); return }
     const B = [...readBlocks(), { started: S[0]?.date || today(), ended: today(), sessions, maxes: blockMaxes(sessions, t => currentMax(sessions, t)) }];
@@ -196,7 +196,8 @@ export default function Training() {
                   </VStack>
                   {(() => {
                     const rowsK = form.lifts[k] || [], bo = backoffs(R, rowsK), last = lastLift(sessions, w, d, k);
-                    const topW = Math.max(0, ...rowsK.filter((_, i) => R[i]?.top && !R[i]?.off).map(x => +x.w || 0)) || Math.max(0, ...sug.filter((_, i) => R[i]?.top).map(v => v || 0));
+                    // Warm up to the first work set (the top set, the first single, or the test-day opener), typed or suggested.
+                    const topW = +(rowsK[0]?.w || 0) || sug[0] || 0;
                     const wu = warmups(topW), kgs = [...new Set(rowsK.map((x, i) => +x.w || sug[i] || 0).filter(v => v >= 20))].sort((a, b) => b - a);
                     return <VStack gap={1}>
                       {R.some(r => r.off) ? <Text type="supporting" size="xsm">Back-off sets fill in from your heaviest top set at the plan's drop{bo.extra > 0.5 ? `, plus ${bo.extra.toFixed(1)}% because the top set was harder than planned` : ""}.</Text> : null}
