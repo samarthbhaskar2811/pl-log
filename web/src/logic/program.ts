@@ -74,7 +74,13 @@ export function weekly(sessions: Record<string, Session>) { // best e1RM per lif
   return L;
 }
 export function bestText(s: Session) { let b = ""; for (const [k, sets] of Object.entries(s.lifts || {})) { const lf = LIFT[k]; if (!lf?.t) continue; const v = best(sets); if (v) b += (b ? ", " : "") + lf.t + " " + Math.round(v) } return b }
-export function nextOpen(sessions: Record<string, Session>) { for (let w = 1; w <= 8; w++) for (let d = 0; d < 6; d++) if (!(w === 8 && d === 4) && !sessions[key(w, d)]) return { w, d }; return { w: 8, d: 5 } }
+// The session after the furthest one logged in the plan (skipping week 8's rest day), even if earlier ones were missed.
+export function nextOpen(sessions: Record<string, Session>) {
+  const last = ordered(sessions).at(-1); if (!last) return { w: 1, d: 0 };
+  let w = last.week, d = last.day + 1; if (d > 5) { w++; d = 0 } if (w === 8 && d === 4) d = 5;
+  return w > 8 ? { w: 8, d: 5 } : { w, d };
+}
+console.assert(nextOpen({}).w === 1 && nextOpen({ a: { week: 2, day: 5 } as Session }).w === 3 && nextOpen({ a: { week: 8, day: 3 } as Session }).d === 5 && nextOpen({ a: { week: 8, day: 5 } as Session }).d === 5, "nextOpen");
 
 // Effort from the lift mix, using 2024 Compendium codes: squat/deadlift-type sets 5.0 (02052),
 // bench, upper-body and isolation sets 3.5 (02054). RPE is left out: studies find load and
