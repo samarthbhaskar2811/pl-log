@@ -19,7 +19,7 @@ import { EmptyState } from "@astryxdesign/core/EmptyState";
 import Critter from "./Critter";
 import CountUp from "./CountUp";
 import type { Food } from "./logic/foods";
-import { type Entry, type Tgt, r1, num, defaults, targets, totals, burnByDate, body, maint, amount, perText, search, searchOnline, lookupBarcode, readBarcode } from "./logic/diet";
+import { type Entry, type Meal, type Tgt, r1, num, defaults, targets, totals, burnByDate, body, maint, amount, perText, search, searchOnline, lookupBarcode, readBarcode } from "./logic/diet";
 import { BASE, PER } from "./logic/foods";
 import { readBw, writeBw, trend, realBurn, addDays } from "./logic/body";
 import WeightChart from "./WeightChart";
@@ -27,8 +27,14 @@ import { FileInput } from "@astryxdesign/core/FileInput";
 import { readLS, writeLS } from "./logic/store";
 import { today } from "./logic/program";
 import { ACTS, type Act, actKcal, actBurn, readActs } from "./logic/activities";
+import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
+import { CheckboxList, CheckboxListItem } from "@astryxdesign/core/CheckboxList";
+import Consistency from "./Consistency";
+import CheckIn from "./CheckIn";
+import { loadLog } from "./logic/store";
+import { allSessions } from "./logic/lifting";
 
-const VERSION = "Version 19 · weigh-ins, quick add, barcodes";
+const VERSION = "Version 20 · saved meals, consistency, weekly check-in";
 
 export default function Diet() {
   const [log, setLog] = useState(() => readLS<Record<string, Entry[]>>("pl8-diet", {}));
@@ -50,6 +56,10 @@ export default function Diet() {
   const [bwIn, setBwIn] = useState(""), [bwMsg, setBwMsg] = useState("");
   const [favs, setFavs] = useState(() => readLS<string[]>("pl8-fav", []));
   const [code, setCode] = useState(""), [photo, setPhoto] = useState<File | null>(null);
+  const [meals, setMeals] = useState(() => readLS<Meal[]>("pl8-meals", []));
+  const [mealAt, setMealAt] = useState<number | null>(null), [portion, setPortion] = useState("1");
+  const [saving, setSaving] = useState<{ n: string; ids: string[] } | null>(null);
+  const [all] = useState(() => allSessions(loadLog().sessions));
 
   const burnBy = burnByDate(), list = log[day] || [], t = totals(list), g = targets(tgt), kc = t.k || 1, wBurn = (burnBy[day] || 0), dayActs = acts[day] || [], aBurn = actBurn(dayActs), burn = wBurn + aBurn, goal = g.kcal + burn, b = body();
   const dayLbl = day === today() ? "today" : day;
@@ -81,6 +91,20 @@ export default function Diet() {
     const c = await readBarcode(f).catch(() => null); setPhoto(null);
     if (c) { setCode(c); await scan(c) } else setMsg("Couldn't read a barcode in that photo. Try closer and in good light, or type the number.");
   }
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  function addMeal() {
+    const m = meals[mealAt!], x = +portion; if (!m) return;
+    const items = m.items.map(e => ({ ...e, id: newId(), g: e.g * x, k: e.k * x, p: e.p * x, c: e.c * x, f: e.f * x }));
+    const nl = { ...log, [day]: [...list, ...items] }; setLog(nl); setMealAt(null); setPortion("1");
+    setMsg(writeLS("pl8-diet", nl) ? `Added ${m.n}${x !== 1 ? ` (${portion}×)` : ""}: ${items.length} food${items.length === 1 ? "" : "s"}, ${Math.round(items.reduce((a, e) => a + e.k, 0))} kcal.` : "Phone storage is full; these entries may not be kept.");
+  }
+  function saveMeal() {
+    const n = saving?.n.trim().slice(0, 60) || "", items = list.filter(e => saving!.ids.includes(e.id)).map(({ id: _, ...e }) => e);
+    if (!n || !items.length) { setMsg("Name the meal and tick at least one food."); return }
+    const nm = [{ n, items }, ...meals.filter(m => m.n !== n)].slice(0, 50); setMeals(nm); setSaving(null);
+    setMsg(writeLS("pl8-meals", nm) ? `Saved "${n}" with ${items.length} food${items.length === 1 ? "" : "s"}.` : "Phone storage is full; this meal may not be kept.");
+  }
+  function delMeal() { const nm = meals.filter((_, i) => i !== mealAt); setMeals(nm); writeLS("pl8-meals", nm); setMealAt(null); setMsg("Meal deleted.") }
   function saveBw() {
     const v = +bwIn; if (!(v > 20 && v < 400)) { setBwMsg("Enter your weight in kg."); return }
     const nb = { ...bw, [day]: Math.round(v * 10) / 10 }; setBw(nb); setBwIn("");
@@ -181,6 +205,21 @@ export default function Diet() {
             <HStack gap={2} wrap="wrap">{quick.map(n => <Button key={n} size="sm" label={(favs.includes(n) ? "★ " : "") + (n.length > 30 ? n.slice(0, 29) + "…" : n)} onClick={() => quickAdd(n)} />)}</HStack>
             <Text type="supporting" size="xsm">Your favourites, then foods you logged recently, with the amount you had last time.</Text>
           </VStack> : null}
+          {!q && !pick && meals.length ? <VStack gap={2}>
+            <Text type="label">Saved meals</Text>
+            <HStack gap={2} wrap="wrap">{meals.map((m, i) => <Button key={m.n} size="sm" variant={mealAt === i ? "primary" : "secondary"} label={m.n} onClick={() => { setMealAt(mealAt === i ? null : i); setPortion("1") }} />)}</HStack>
+          </VStack> : null}
+          {mealAt != null && meals[mealAt] && !pick ? <Card elevation="med">
+            <VStack gap={3}>
+              <Heading level={3}>{meals[mealAt].n}</Heading>
+              <Text type="supporting">{meals[mealAt].items.map(e => `${e.n} ${amount(e.g * +portion, e)}`).join(" · ")}</Text>
+              <SegmentedControl label="Portion" value={portion} onChange={setPortion} size="sm">
+                <SegmentedControlItem value="0.5" label="½" /><SegmentedControlItem value="1" label="1×" /><SegmentedControlItem value="1.5" label="1½" /><SegmentedControlItem value="2" label="2×" />
+              </SegmentedControl>
+              {(() => { const T = totals(meals[mealAt].items as Entry[]), x = +portion; return <Text>{Math.round(T.k * x)} kcal · protein {r1(T.p * x)} g · carbs {r1(T.c * x)} g · fat {r1(T.f * x)} g</Text> })()}
+              <HStack gap={2} wrap="wrap"><Button variant="primary" label={`Add to ${dayLbl}`} onClick={addMeal} /><Button variant="ghost" label="Cancel" onClick={() => setMealAt(null)} /><Button variant="ghost" label="Delete meal" onClick={delMeal} /></HStack>
+            </VStack>
+          </Card> : null}
           {!list.length && prevList.length && !pick ? <HStack><Button label={`Copy ${prevList.length} foods from ${prev === addDays(today(), -1) ? "yesterday" : prev}`} onClick={copyPrev} /></HStack> : null}
           {pick ? <Card elevation="med">
             <VStack gap={3}>
@@ -234,6 +273,18 @@ export default function Diet() {
               { key: "k", header: "kcal", width: pixel(64), renderCell: e => <Text weight="semibold" hasTabularNumbers>{Math.round(e.k)}</Text> },
               { key: "id", header: "", width: pixel(48), renderCell: e => <IconButton variant="ghost" size="sm" label={`Remove ${e.n}`} icon={<Icon icon="close" />} onClick={() => remove(e.id)} /> },
             ]} />
+          {list.length && !saving ? <HStack><Button size="sm" label="Save foods as a meal" onClick={() => setSaving({ n: "", ids: list.map(e => e.id) })} /></HStack> : null}
+          {saving ? <Card elevation="med">
+            <VStack gap={3}>
+              <Heading level={3}>Save as a meal</Heading>
+              <TextInput label="Meal name" placeholder="e.g. Usual breakfast" value={saving.n} onChange={v => setSaving({ ...saving, n: v.slice(0, 60) })} hasAutoFocus onEnter={saveMeal} />
+              <CheckboxList label="Foods in this meal" value={saving.ids} onChange={ids => setSaving({ ...saving, ids })} density="compact">
+                {list.map(e => <CheckboxListItem key={e.id} value={e.id} label={`${e.n}, ${amount(e.g, e)}`} />)}
+              </CheckboxList>
+              <Text type="supporting" size="xsm">Saving under a name you already use replaces that meal. Add it later from Saved meals, at ½ to 2× the amounts.</Text>
+              <HStack gap={2}><Button variant="primary" label="Save meal" onClick={saveMeal} /><Button variant="ghost" label="Cancel" onClick={() => setSaving(null)} /></HStack>
+            </VStack>
+          </Card> : null}
         </VStack>
 
         <VStack gap={3}>
@@ -270,6 +321,11 @@ export default function Diet() {
               { key: "p", header: "Protein", renderCell: x => <Text hasTabularNumbers color={x.n && x.p >= g.pro ? "accent" : undefined}>{x.n ? `${Math.round(x.p)} g` : "—"}</Text> },
             ]} />
         </VStack>
+
+        <CheckIn bw={bw} all={all} target={g.kcal} pro={g.pro} eaten={d => log[d]?.length ? totals(log[d]) : null}
+          goalFor={d => g.kcal + (burnBy[d] || 0) + actBurn(acts[d] || [])} onKcal={k => setT({ kcal: String(k) })} />
+
+        <Consistency trained={new Set(all.map(s => s.date))} food={d => !!log[d]?.length} weighed={d => d in bw} />
 
         <Card elevation="low">
           <VStack gap={3}>

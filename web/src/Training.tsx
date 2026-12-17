@@ -26,13 +26,13 @@ import {
   type AccVal,
 } from "./logic/program";
 import { loadLog, saveLog, exportBackup, restoreBackup, writeLS } from "./logic/store";
-import { lastLift, lastAcc, warmups, plates as platesFor, backoffs, tonnage, readBlocks, blockMaxes } from "./logic/lifting";
+import { lastLift, lastAcc, warmups, plates as platesFor, backoffs, tonnage, readBlocks, blockMaxes, allSessions, repRecords, newPRs, dots, TLIFTS, ALT, accChoice, missed } from "./logic/lifting";
 import { latestBw } from "./logic/body";
 import Plates from "./Plates";
 import Chart from "./Chart";
 
 type SetIn = { w: string; r: string; rpe: string };
-type Form = { lifts: Record<string, SetIn[]>; acc: { w: string; r: string }[][]; dur: string; bw: string; ht: string; age: string; met: string; notes: string; date: string };
+type Form = { lifts: Record<string, SetIn[]>; acc: { w: string; r: string }[][]; an: string[]; dur: string; bw: string; ht: string; age: string; met: string; notes: string; date: string };
 const s2 = (v: unknown) => v == null ? "" : String(v);
 const n0 = (v: string) => v === "" ? null : +v;
 const LIFT_COLOR: Record<Lift, string> = { Squat: "var(--color-background-red)", Bench: "var(--color-background-blue)", Deadlift: "var(--color-background-yellow)" };
@@ -47,19 +47,25 @@ function accSets(v: AccVal | undefined, planned: number) {
   return Array.from({ length: Math.max(planned, reps.length) }, (_, j) => ({ w: v?.w != null && (j < reps.length || !reps.length && j === 0) ? s2(v.w) : "", r: reps[j] ?? "" }));
 }
 
-function fillForm(s: Session | undefined, cfg: Cfg, w: number, d: number): Form {
+const blankSets = (k: string, w: number): SetIn[] => plan(k, w).map(x => ({ w: "", r: String(x.r), rpe: "" }));
+function fillForm(S: Record<string, Session>, s: Session | undefined, cfg: Cfg, w: number, d: number): Form {
   const L: Form["lifts"] = {};
-  for (const k of lifts(w, d) || []) {
+  // The plan's lifts plus any lift moved in from a missed day and saved with this session.
+  const keys = lifts(w, d) ? [...new Set([...lifts(w, d)!, ...Object.keys(s?.lifts || {})])].filter(k => LIFT[k] && (LIFT[k].test || LIFT[k].rx?.[w - 1])) : [];
+  for (const k of keys) {
     const R = plan(k, w), saved = s?.lifts?.[k] || [];
     L[k] = Array.from({ length: Math.max(R.length, saved.length) }, (_, i) => ({ w: s2(saved[i]?.w), r: i < R.length ? s2(saved[i]?.r ?? R[i].r) : s2(saved[i]?.r), rpe: s2(saved[i]?.rpe) }));
   }
-  return { lifts: L, acc: accs(w, d).map((a, i) => accSets(s?.acc?.[i], +a[1])), dur: s2(s?.dur || ""), bw: s2(s?.bw ?? latestBw() ?? cfg.bw), ht: s2(s?.ht ?? cfg.ht ?? ""), age: s2(s?.age ?? cfg.age ?? ""), met: String(s?.metMode ?? cfg.met), notes: s?.notes ?? "", date: s?.date ?? today() };
+  const A = accs(w, d), an = A.map(a => accChoice(S, s, a[0]));
+  // Saved accessories are matched by name (week 8 drops some, so positions shift).
+  return { lifts: L, an, acc: A.map((a, i) => accSets(s?.acc?.find(x => x?.n === an[i]) ?? s?.acc?.[i], +a[1])), dur: s2(s?.dur || ""), bw: s2(s?.bw ?? latestBw() ?? cfg.bw), ht: s2(s?.ht ?? cfg.ht ?? ""), age: s2(s?.age ?? cfg.age ?? ""), met: String(s?.metMode ?? cfg.met), notes: s?.notes ?? "", date: s?.date ?? today() };
 }
 
 export default function Training() {
   const [{ sessions, cfg }, setData] = useState(loadLog);
   const [sel, setSel] = useState(() => nextOpen(sessions));
-  const [form, setForm] = useState(() => fillForm(sessions[key(sel.w, sel.d)], cfg, sel.w, sel.d));
+  const [form, setForm] = useState(() => fillForm(sessions, sessions[key(sel.w, sel.d)], cfg, sel.w, sel.d));
+  const [swap, setSwap] = useState<number | null>(null);
   const [status, setStatus] = useState("Saved on this phone.");
   const [armed, setArmed] = useState(false);
   const [bk, setBk] = useState("");
@@ -68,7 +74,7 @@ export default function Training() {
   const { w, d } = sel, s = sessions[key(w, d)], L = lifts(w, d), A = accs(w, d);
   const title = w === 8 ? W8[d] : DAY[d].t;
 
-  const go = (nw: number, nd: number) => { setSel({ w: nw, d: nd }); setForm(fillForm(sessions[key(nw, nd)], cfg, nw, nd)); setArmed(false); setNewArmed(false) };
+  const go = (nw: number, nd: number) => { setSel({ w: nw, d: nd }); setForm(fillForm(sessions, sessions[key(nw, nd)], cfg, nw, nd)); setArmed(false); setNewArmed(false); setSwap(null) };
   const upd = (p: Partial<Form>) => setForm(f => ({ ...f, ...p }));
   const setSet = (k: string, i: number, fld: keyof SetIn, v: string) => setForm(f => {
     const old = f.lifts[k], rows = old.map((x, j) => j === i ? { ...x, [fld]: v } : x), R = plan(k, w);
@@ -85,19 +91,29 @@ export default function Training() {
   const setAcc = (i: number, j: number, fld: "w" | "r", v: string) => setForm(f => ({ ...f, acc: f.acc.map((x, a) => a === i ? x.map((y, b) => b === j ? { ...y, [fld]: v } : y) : x) }));
 
   const parsed = useMemo(() => { const P: Record<string, SetVal[]> = {}; for (const [k, sets] of Object.entries(form.lifts)) P[k] = sets.map(x => ({ w: n0(x.w), r: n0(x.r), rpe: n0(x.rpe) })); return P }, [form.lifts]);
-  const accVals: AccVal[] = form.acc.map((a, i) => { const sets = a.map(x => ({ w: n0(x.w), r: n0(x.r) })), done = sets.filter(x => x.w != null || x.r != null); return { n: A[i]?.[0], w: done.find(x => x.w != null)?.w ?? null, r: done.map(x => x.r ?? "").join("/"), sets } });
+  const accVals: AccVal[] = form.acc.map((a, i) => { const sets = a.map(x => ({ w: n0(x.w), r: n0(x.r) })), done = sets.filter(x => x.w != null || x.r != null); return { n: form.an[i] ?? A[i]?.[0], w: done.find(x => x.w != null)?.w ?? null, r: done.map(x => x.r ?? "").join("/"), sets } });
   const effort = form.met === "auto" ? autoMet(w, d, parsed, accVals) : { met: +form.met, why: "" };
   const { r: restH, k: kcal } = sessionKcal(effort.met, +form.dur || 0, +form.bw || 0, +form.ht || 0, +form.age || 0);
 
   const plates = (["Squat", "Bench", "Deadlift"] as Lift[]).map(t => { const v = maxHistory(sessions, t), cur = v.at(-1) ?? null; return { t, cur, d: v.length > 1 ? Math.round(cur!) - Math.round(v[0]) : null } });
   const S = ordered(sessions), tm = S.reduce((a, x) => a + (x.dur || 0), 0), tk = S.reduce((a, x) => a + (x.kcal || 0), 0);
   const wk = weekly(sessions), ton = tonnage(sessions), blocks = useMemo(readBlocks, [sessions]);
+  // History across blocks for records; the open session is left out so its own sets can show as new records.
+  const all = useMemo(() => allSessions(sessions), [sessions]), others = useMemo(() => all.filter(x => x !== s), [all, s]);
+  const recs = useMemo(() => repRecords(all), [all]), prevRecs = useMemo(() => repRecords(others), [others]);
+  const keys = L ? [...Object.keys(form.lifts).filter(k => !L.includes(k)), ...L] : [];
+  // Within today's sheet only the heaviest set at each rep count can be the new record (first one on a tie).
+  const bestToday = useMemo(() => { const B: Record<string, string> = {}, W: Record<string, number> = {};
+    for (const [k, rs] of Object.entries(form.lifts)) { const t = LIFT[k]?.t; if (t) rs.forEach((x, i) => { const r = Math.min(10, Math.floor(+x.r || 0)); if (+x.w > 0 && r >= 1 && +x.w > (W[t + r] ?? 0)) { W[t + r] = +x.w; B[t + r] = k + i } }) }
+    return B }, [form.lifts]);
+  const miss = L && !s ? missed(sessions, w, d) : null, offer = miss?.ks.filter(k => !form.lifts[k]) ?? [];
+  const bwNow = latestBw() ?? cfg.bw, mx = blockMaxes(sessions, t => currentMax(sessions, t)), total = TLIFTS.every(t => mx[t]) ? TLIFTS.reduce((a, t) => a + mx[t]!, 0) : 0;
   function newBlock() {
     if (!newArmed) { setNewArmed(true); return }
     const B = [...readBlocks(), { started: S[0]?.date || today(), ended: today(), sessions, maxes: blockMaxes(sessions, t => currentMax(sessions, t)) }];
     // Archive first; only clear the log if the archive was written.
     if (!writeLS("pl8-blocks", B) || !saveLog({}, cfg)) { setStatus("Couldn't start a new block (phone storage is full or blocked). Nothing was changed."); setNewArmed(false); return }
-    setData({ sessions: {}, cfg }); setSel({ w: 1, d: 0 }); setForm(fillForm(undefined, cfg, 1, 0)); setNewArmed(false);
+    setData({ sessions: {}, cfg }); setSel({ w: 1, d: 0 }); setForm(fillForm({}, undefined, cfg, 1, 0)); setNewArmed(false);
     setStatus("New block started. Your last block is saved under Past blocks, and its maxes carry over.");
   }
 
@@ -107,16 +123,17 @@ export default function Training() {
     const next = { ...sessions, [key(w, d)]: doc };
     const nc = doc.bw !== cfg.bw || doc.ht !== cfg.ht || doc.age !== cfg.age || doc.metMode !== String(cfg.met) ? { bw: doc.bw, ht: doc.ht, age: doc.age, met: doc.metMode } : cfg;
     if (!saveLog(next, nc)) { setStatus("Couldn't save (phone storage is full or blocked). Your entries are still on screen."); return }
+    const prs = newPRs(others, doc);
     setData({ sessions: next, cfg: nc });
-    setStatus(`Saved ${DAYS[d]}, week ${w}: ${doc.kcal} kcal, counted in Diet on ${doc.date === today() ? "today" : doc.date === dayAgo(1) ? "yesterday" : doc.date}.`);
+    setStatus(`Saved ${DAYS[d]}, week ${w}: ${doc.kcal} kcal, counted in Diet on ${doc.date === today() ? "today" : doc.date === dayAgo(1) ? "yesterday" : doc.date}.${prs.length ? ` New rep record${prs.length > 1 ? "s" : ""}: ${prs.join(", ")}.` : ""}`);
   }
   function del() {
     if (!armed) { setArmed(true); return }
-    const next = { ...sessions }; delete next[key(w, d)]; saveLog(next, cfg); setData({ sessions: next, cfg }); setForm(fillForm(undefined, cfg, w, d)); setArmed(false); setStatus("Log deleted.");
+    const next = { ...sessions }; delete next[key(w, d)]; saveLog(next, cfg); setData({ sessions: next, cfg }); setForm(fillForm(next, undefined, cfg, w, d)); setArmed(false); setStatus("Log deleted.");
   }
   async function restore(f: File | null) {
     setFile(f); if (!f) return;
-    try { const ns = { ...sessions }, nc = { ...cfg }; const m = await restoreBackup(f, ns, nc); setData({ sessions: ns, cfg: nc }); setForm(fillForm(ns[key(w, d)], nc, w, d)); setBk(m) }
+    try { const ns = { ...sessions }, nc = { ...cfg }; const m = await restoreBackup(f, ns, nc); setData({ sessions: ns, cfg: nc }); setForm(fillForm(ns, ns[key(w, d)], nc, w, d)); setBk(m) }
     catch (e) { setBk("Couldn't restore: " + ((e as Error)?.message || "unreadable file") + ".") }
     setFile(null);
   }
@@ -162,7 +179,11 @@ export default function Training() {
               <Text type="supporting">Week {w} · {PHASE(w)}{s ? " · logged " + s.date : ""}</Text>
             </HStack>
             <Divider />
-            {!L ? <EmptyState icon={<Critter kind="panda" pose="sleep" size={110} />} title="Rest day" description="Week 8 Friday is off before Saturday's test. Eat, sleep, stay loose." /> : L.map(k => {
+            {offer.length ? <VStack gap={2} padding={4}>
+              <Text>{DAYS[miss!.d]} isn't logged. If you skipped it, move its main lift into today and do it first. The plan's other work that day can be dropped.</Text>
+              <HStack gap={2} wrap="wrap">{offer.map(k => <Button key={k} size="sm" label={`Add ${DAYS[miss!.d]}'s ${liftName(k, w).toLowerCase()}`} onClick={() => setForm(f => ({ ...f, lifts: { [k]: blankSets(k, w), ...f.lifts } }))} />)}</HStack>
+            </VStack> : null}
+            {!L ? <EmptyState icon={<Critter kind="panda" pose="sleep" size={110} />} title="Rest day" description="Week 8 Friday is off before Saturday's test. Eat, sleep, stay loose." /> : keys.map(k => {
               const lf = LIFT[k], R = plan(k, w), max = lf.t ? currentMax(sessions, lf.t) : null, lw = lastWeight(sessions, k);
               let topSug: number | null = null;
               const sug = R.map((x, i) => { let v: number | null = null;
@@ -173,6 +194,7 @@ export default function Training() {
                   <HStack gap={2} align="center" wrap="wrap">
                     <Heading level={3}>{liftName(k, w)}</Heading>
                     {lf.t ? <Badge variant={BADGE[lf.t]} label={lf.t} /> : null}
+                    {!L.includes(k) ? <><Text type="supporting">moved in from a missed day</Text><Button size="sm" variant="ghost" label="Remove" onClick={() => setForm(f => { const l = { ...f.lifts }; delete l[k]; return { ...f, lifts: l } })} /></> : null}
                   </HStack>
                   <Text type="supporting">{lf.test ? "Warm up, then three attempts. Suggestions use your current e1RM." : <>Today: <Text weight="semibold" color="primary">{lf.rx![w - 1]}</Text>{max ? ` · e1RM ${Math.round(max)} kg, weights shown as ~suggestions` : w === 1 && lf.t ? " · calibration week: your top set sets your e1RM" : ""}</>}</Text>
                   <VStack gap={1.5} role="table" aria-label={`${liftName(k, w)} sets`}>
@@ -181,16 +203,17 @@ export default function Training() {
                       <Text type="supporting" role="columnheader" style={{ flex: 1 }}>kg</Text>
                       <Text type="supporting" role="columnheader" style={{ width: "3rem" }}>Reps</Text>
                       <Text type="supporting" role="columnheader" style={{ width: "3.25rem" }}>RPE</Text>
-                      <Text type="supporting" role="columnheader" justify="end" style={{ width: "3.75rem" }}>e1RM</Text>
+                      <Text type="supporting" role="columnheader" justify="end" style={{ width: "4.5rem" }}>e1RM</Text>
                       {form.lifts[k]?.length > R.length ? <Text role="columnheader" style={{ width: "2rem" }}> </Text> : null}
                     </HStack>
-                    {form.lifts[k]?.map((x, i) => { const est = e1(n0(x.w), n0(x.r), n0(x.rpe)); return (
+                    {form.lifts[k]?.map((x, i) => { const est = e1(n0(x.w), n0(x.r), n0(x.rpe)), rr = Math.min(10, Math.floor(+x.r || 0));
+                      const pr = !!lf.t && bestToday[lf.t + rr] === k + i && prevRecs[lf.t].some(Boolean) && +x.w > (prevRecs[lf.t][rr]?.w ?? 0); return (
                       <HStack key={i} gap={1.5} align="center" role="row">
                         <Text type="supporting" style={{ width: "2.25rem" }}>{R[i]?.lab || i + 1}</Text>
                         <TextInput size="sm" width="100%" containerStyle={{ flex: 1 }} isLabelHidden label={`${lf.n} set ${i + 1} weight`} inputMode="decimal" value={x.w} onChange={v => setSet(k, i, "w", v)} placeholder={sug[i] ? "~" + sug[i] : lw ? String(lw) : "kg"} />
                         <TextInput size="sm" width="3rem" isLabelHidden label={`set ${i + 1} reps`} inputMode="numeric" value={x.r} onChange={v => setSet(k, i, "r", v)} />
                         <TextInput size="sm" width="3.25rem" isLabelHidden label={`set ${i + 1} RPE`} inputMode="decimal" value={x.rpe} onChange={v => setSet(k, i, "rpe", v)} placeholder={R[i]?.rpe || ""} />
-                        <Text weight="semibold" hasTabularNumbers justify="end" style={{ width: "3.75rem" }}>{est ? Math.round(est) + " kg" : "—"}</Text>
+                        <Text weight="semibold" hasTabularNumbers justify="end" style={{ width: "4.5rem" }}>{pr ? <Text color="accent" aria-label={`new ${rr}-rep record, `}>★ </Text> : null}{est ? Math.round(est) + " kg" : "—"}</Text>
                         {form.lifts[k].length > R.length ? i >= R.length ? <IconButton variant="ghost" size="sm" label={`Remove ${lf.n} set ${i + 1}`} icon={<Icon icon="close" />} onClick={() => delSet(k, i)} /> : <Text style={{ width: "2rem" }}> </Text> : null}
                       </HStack>) })}
                   </VStack>
@@ -216,9 +239,14 @@ export default function Training() {
                 <Text type="supporting">When every set hits the top of the range at about RPE 8, add weight next time.</Text>
                 {A.map((a, i) => <VStack key={a[0]} gap={2} paddingBlock={2}>
                   {i ? <Divider /> : null}
-                  <HStack gap={2} hAlign="between" align="center" wrap="wrap"><Text weight="medium">{a[0]}</Text><Text type="supporting">{a[1]} × {a[2]}</Text></HStack>
-                  {(() => { const l = lastAcc(sessions, w, d, a[0], a[2].replace(/ light$/, "")); return l ? <Text type="supporting" size="xsm">Last time ({l.text.split(": ")[0]}): {l.text.split(": ")[1]}{l.heavier ? <Text weight="semibold" color="accent" size="xsm"> · You hit the top of the range: go heavier.</Text> : null}</Text> : null })()}
-                  <VStack gap={1.5} role="table" aria-label={`${a[0]} sets`}>
+                  <HStack gap={2} hAlign="between" align="center" wrap="wrap">
+                    <HStack gap={1} align="center" wrap="wrap"><Text weight="medium">{form.an[i]}</Text>{ALT[a[0]] ? <Button size="sm" variant="ghost" label={swap === i ? "Done" : "Swap"} onClick={() => setSwap(swap === i ? null : i)} /> : null}</HStack>
+                    <Text type="supporting">{a[1]} × {a[2]}</Text></HStack>
+                  {form.an[i] !== a[0] ? <Text type="supporting" size="xsm">Swapped from {a[0]}. Stays swapped in later sessions until you switch back.</Text> : null}
+                  {swap === i ? <Selector label={`Exercise instead of ${a[0]}`} value={form.an[i]} presentation="adaptive" onChange={v => { if (v) setForm(f => ({ ...f, an: f.an.map((x, j) => j === i ? v : x) })); setSwap(null) }}
+                    options={[{ value: a[0], label: a[0] + " (plan)" }, ...ALT[a[0]].map(x => ({ value: x, label: x }))]} /> : null}
+                  {(() => { const l = lastAcc(sessions, w, d, form.an[i], a[2].replace(/ light$/, "")); return l ? <Text type="supporting" size="xsm">Last time ({l.text.split(": ")[0]}): {l.text.split(": ")[1]}{l.heavier ? <Text weight="semibold" color="accent" size="xsm"> · You hit the top of the range: go heavier.</Text> : null}</Text> : null })()}
+                  <VStack gap={1.5} role="table" aria-label={`${form.an[i]} sets`}>
                     <HStack gap={1.5} role="row">
                       <Text type="supporting" role="columnheader" style={{ width: "2.25rem" }}>Set</Text>
                       <Text type="supporting" role="columnheader" style={{ flex: 1 }}>kg</Text>
@@ -227,9 +255,9 @@ export default function Training() {
                     </HStack>
                     {form.acc[i]?.map((x, j) => <HStack key={j} gap={1.5} align="center" role="row">
                       <Text type="supporting" style={{ width: "2.25rem" }}>{j + 1}</Text>
-                      <TextInput size="sm" width="100%" containerStyle={{ flex: 1 }} isLabelHidden label={`${a[0]} set ${j + 1} weight`} inputMode="decimal" placeholder={j && form.acc[i][j - 1].w ? form.acc[i][j - 1].w : "kg"} value={x.w} onChange={v => setAcc(i, j, "w", v)} />
-                      <TextInput size="sm" width="4rem" isLabelHidden label={`${a[0]} set ${j + 1} reps`} inputMode="numeric" placeholder={a[2].replace(/[^\d–-].*$/, "")} value={x.r} onChange={v => setAcc(i, j, "r", v)} />
-                      {form.acc[i].length > +a[1] ? j >= +a[1] ? <IconButton variant="ghost" size="sm" label={`Remove ${a[0]} set ${j + 1}`} icon={<Icon icon="close" />} onClick={() => delAcc(i, j)} /> : <Text style={{ width: "2rem" }}> </Text> : null}
+                      <TextInput size="sm" width="100%" containerStyle={{ flex: 1 }} isLabelHidden label={`${form.an[i]} set ${j + 1} weight`} inputMode="decimal" placeholder={j && form.acc[i][j - 1].w ? form.acc[i][j - 1].w : "kg"} value={x.w} onChange={v => setAcc(i, j, "w", v)} />
+                      <TextInput size="sm" width="4rem" isLabelHidden label={`${form.an[i]} set ${j + 1} reps`} inputMode="numeric" placeholder={a[2].replace(/[^\d–-].*$/, "")} value={x.r} onChange={v => setAcc(i, j, "r", v)} />
+                      {form.acc[i].length > +a[1] ? j >= +a[1] ? <IconButton variant="ghost" size="sm" label={`Remove ${form.an[i]} set ${j + 1}`} icon={<Icon icon="close" />} onClick={() => delAcc(i, j)} /> : <Text style={{ width: "2rem" }}> </Text> : null}
                     </HStack>)}
                   </VStack>
                   <HStack><Button size="sm" variant="ghost" label="+ Add set" onClick={() => setForm(f => ({ ...f, acc: f.acc.map((x, a) => a === i ? [...x, { w: "", r: "" }] : x) }))} /></HStack>
@@ -281,6 +309,19 @@ export default function Training() {
             <Heading level={2}>e1RM progress</Heading>
             <Chart label="Best estimated one-rep max per week for squat, bench and deadlift" dp={0} empty="Log a competition squat, bench or deadlift with weight, reps and RPE."
               series={(Object.keys(wk) as Lift[]).map(t => ({ name: t, color: LIFT_COLOR[t], pts: wk[t].map((v, x) => v ? [x, v, `${t}, week ${x}: ${Math.round(v)} kg`] as [number, number, string] : null).filter(Boolean) as [number, number, string][] }))} />
+          </VStack>
+        </Card>
+
+        <Card elevation="low">
+          <VStack gap={3}>
+            <Heading level={2}>Records</Heading>
+            {Object.keys(mx).length ? <Text>{TLIFTS.filter(t => mx[t]).map(t => `${t} ${mx[t]} kg (${(mx[t]! / bwNow).toFixed(2)}× bodyweight)`).join(" · ")}</Text> : null}
+            {total ? <Text>Total <Text weight="semibold" color="primary">{total} kg</Text> · DOTS <Text weight="semibold" color="accent">{dots(total, bwNow).toFixed(1)}</Text> at {bwNow} kg</Text> : null}
+            <Table<{ id: number }> density="compact" idKey="id" data={Array.from({ length: 10 }, (_, i) => ({ id: i + 1 })).filter(x => TLIFTS.some(t => recs[t][x.id]))}
+              emptyState={<EmptyState title="No records yet" description="Log a competition squat, bench or deadlift with weight and reps." isCompact />}
+              columns={[{ key: "id", header: "Reps", renderCell: x => <Text hasTabularNumbers>{x.id}{x.id === 10 ? "+" : ""}</Text> },
+                ...TLIFTS.map(t => ({ key: t as never, header: t, renderCell: (x: { id: number }) => { const r = recs[t][x.id]; return r ? <VStack gap={0.5}><Text weight="semibold" hasTabularNumbers>{r.w} kg</Text><Text type="supporting" size="xsm">{r.date}</Text></VStack> : <Text type="supporting">—</Text> } }))]} />
+            <Text type="supporting" size="xsm">Heaviest weight for that many reps or more, from every block, test day included. Maxes are your best test-day attempts, else estimated maxes, so the total and DOTS are estimates until you test. DOTS compares strength across bodyweights (men's formula): as you cut, the same total scores higher. A ★ beside a set means it beats your record for that rep count.</Text>
           </VStack>
         </Card>
 

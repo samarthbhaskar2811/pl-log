@@ -27,6 +27,9 @@ const view = () => location.hash === "#diet" ? "diet" : "training";
 export default function App() {
   const [v, setV] = useState(view);
   const [due, setDue] = useState(backupDue), [bk, setBk] = useState("");
+  // On Sundays, point to the weekly check-in in Diet.
+  const [sunday, setSunday] = useState(() => new Date().getDay() === 0);
+  const openCheckIn = () => { setSunday(false); location.hash = "diet"; setTimeout(() => document.getElementById("checkin")?.scrollIntoView({ behavior: "smooth", block: "start" }), 400) };
   useEffect(() => { const f = () => { setV(view()); scrollTo(0, 0) }; addEventListener("hashchange", f); return () => removeEventListener("hashchange", f) }, []);
   return (
     <VStack gap={0} style={{ minHeight: "100dvh", paddingBottom: "calc(var(--spacing-10) * 2 + env(safe-area-inset-bottom))" }}>
@@ -37,6 +40,12 @@ export default function App() {
             <Button size="sm" variant="primary" label="Back up now" clickAction={async () => { const m = await exportBackup(loadLog().sessions, loadLog().cfg); setBk(m); if (backupDue() == null) setTimeout(() => setDue(null), 2500) }} />
             <Button size="sm" variant="ghost" label="Later" onClick={() => setDue(null)} />
           </HStack>
+        </HStack>
+      </Card> : null}
+      {sunday && v !== "diet" ? <Card elevation="med" padding={3} maxWidth={1600} style={{ marginInline: "auto", marginTop: "calc(var(--spacing-3) + env(safe-area-inset-top))", width: "calc(100% - 2 * var(--spacing-4))" }}>
+        <HStack gap={3} align="center" hAlign="between" wrap="wrap">
+          <Text>Your weekly check-in is ready: how the week went and one thing to change.</Text>
+          <HStack gap={2}><Button size="sm" variant="primary" label="Open check-in" onClick={openCheckIn} /><Button size="sm" variant="ghost" label="Later" onClick={() => setSunday(false)} /></HStack>
         </HStack>
       </Card> : null}
       {/* Training stays mounted so unsaved sets survive a look at Diet; Diet mounts fresh to re-read storage. */}

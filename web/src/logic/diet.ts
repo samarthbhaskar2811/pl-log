@@ -3,6 +3,8 @@ import { BASE, PER, type Food } from "./foods";
 import { readLS } from "./store";
 
 export type Entry = { id: string; n: string; g: number; ml?: boolean; u?: string; k: number; p: number; c: number; f: number };
+// A saved meal ("pl8-meals"): a named group of foods added together, scaled by a portion.
+export type Meal = { n: string; items: Omit<Entry, "id">[] };
 export type Tgt = { kcal?: number | null; pro?: number | null; carb?: number | null };
 export const r1 = (x: number) => Math.round(x * 10) / 10;
 export const num = (v: unknown, max = 5000) => { const x = +(v as number); return isFinite(x) && x >= 0 && x <= max ? x : 0 };
