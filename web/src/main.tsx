@@ -9,6 +9,15 @@ import "./themes/vivid.css";
 import "./motion.css";
 import App from "./App";
 
+// iPhones set to a region that writes "2,5" show a comma on the decimal keypad, but the app reads numbers with a
+// point. Swap it as you type, in every decimal box, before React sees the change (capture phase on window).
+// The native setter is used because React watches `value` assignments and would then miss the edit.
+const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+addEventListener("input", e => {
+  const i = e.target as HTMLInputElement;
+  if (i?.inputMode === "decimal" && i.value.includes(",")) { const p = i.selectionStart; setValue.call(i, i.value.replace(/,/g, ".")); if (p != null) i.setSelectionRange(p, p) }
+}, true);
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <Theme theme={vividTheme} mode="dark">

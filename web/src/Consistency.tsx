@@ -54,7 +54,7 @@ export default function Consistency({ trained, food, weighed }: { trained: Set<s
           <HStack gap={1} align="center"><StatusDot variant="success" label="" /><Text type="supporting" size="xsm">Food logged</Text></HStack>
           <HStack gap={1} align="center"><StatusDot variant="neutral" label="" /><Text type="supporting" size="xsm">Weighed in</Text></HStack>
         </HStack>
-        <Text type="supporting" size="xsm">This month so far: {inMonth.filter(d => trained.has(d)).length} training days, food on {inMonth.filter(food).length} of {inMonth.length} days, {inMonth.filter(weighed).length} weigh-ins. Today doesn't break a streak until it's over.</Text>
+        <Text type="supporting" size="xsm">{(() => { const tn = inMonth.filter(d => trained.has(d)).length, wn = inMonth.filter(weighed).length; return `This month so far: ${tn} training day${tn === 1 ? "" : "s"}, food on ${inMonth.filter(food).length} of ${inMonth.length} days, ${wn} weigh-in${wn === 1 ? "" : "s"}.` })()} Today doesn't break a streak until it's over.</Text>
       </VStack>
     </Card>
   );
