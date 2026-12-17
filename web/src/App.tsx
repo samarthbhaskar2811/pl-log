@@ -40,8 +40,8 @@ export default function App() {
         </HStack>
       </Card> : null}
       {/* Training stays mounted so unsaved sets survive a look at Diet; Diet mounts fresh to re-read storage. */}
-      <VStack gap={0} style={v === "diet" ? { display: "none" } : { animation: "viewIn .45s ease-out" }}><Training /></VStack>
-      {v === "diet" ? <VStack gap={0} style={{ animation: "viewIn .45s ease-out" }}><Diet /></VStack> : null}
+      <VStack gap={0} style={v === "diet" ? { display: "none" } : { animation: "viewIn .3s var(--ease-out)" }}><Training /></VStack>
+      {v === "diet" ? <VStack gap={0} style={{ animation: "viewIn .3s var(--ease-out)" }}><Diet /></VStack> : null}
       <VStack as="nav" gap={2} aria-label="Sections" style={{ position: "fixed", insetInline: 0, bottom: 0, zIndex: 5, paddingInline: "var(--spacing-4)", paddingBottom: "calc(var(--spacing-3) + env(safe-area-inset-bottom))" }}>
         <RestTimer />
         <Card elevation="high" padding={1} maxWidth={440} style={{ marginInline: "auto", width: "100%" }}>

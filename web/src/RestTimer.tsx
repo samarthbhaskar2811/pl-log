@@ -20,7 +20,9 @@ function beep() {
 const LIFTS = /^(Competition|Close-grip|Paused|Deadlift variation|Squat test|Bench test|Deadlift test)/;
 
 export default function RestTimer() {
-  const [end, setEnd] = useState<number | null>(null), [, tick] = useState(0);
+  const [end, setEnd] = useState<number | null>(null), [, tick] = useState(0), [leaving, setLeaving] = useState(false);
+  // Exits are shorter than entrances: play a 140 ms fade, then remove.
+  const close = () => { setLeaving(true); setTimeout(() => { setEnd(null); setLeaving(false) }, 140) };
   useEffect(() => {
     let was = "";
     const on = (e: FocusEvent) => { const i = e.target as HTMLInputElement, l = i.labels?.[0]?.textContent || ""; if (/set \d+ weight$/.test(l)) was = i.value };
@@ -33,19 +35,19 @@ export default function RestTimer() {
   }, []);
   useEffect(() => {
     if (!end) return;
-    const id = setInterval(() => { if (Date.now() >= end) { beep(); setEnd(null) } else tick(x => x + 1) }, 250);
+    const id = setInterval(() => { if (Date.now() >= end) { beep(); close() } else tick(x => x + 1) }, 250);
     return () => clearInterval(id);
   }, [end]);
   if (!end) return null;
   const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
   return (
-    <Card elevation="high" padding={2} role="timer" aria-label="Rest timer" maxWidth={440} style={{ marginInline: "auto", width: "100%" }}>
+    <Card elevation="high" padding={2} role="timer" className={leaving ? "timer-out" : "timer-in"} aria-label="Rest timer" maxWidth={440} style={{ marginInline: "auto", width: "100%" }}>
       <HStack gap={2} align="center" hAlign="between">
         <Text weight="semibold" hasTabularNumbers aria-live="off">Rest {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</Text>
         <HStack gap={1}>
           <Button size="sm" variant="ghost" label="−30 s" onClick={() => setEnd(e => e && Math.max(Date.now() + 1000, e - 30000))} />
           <Button size="sm" variant="ghost" label="+30 s" onClick={() => setEnd(e => e && e + 30000)} />
-          <Button size="sm" label="Skip" onClick={() => setEnd(null)} />
+          <Button size="sm" label="Skip" onClick={close} />
         </HStack>
       </HStack>
     </Card>

@@ -1,10 +1,17 @@
-/* App-wide motion. Everything here switches off under prefers-reduced-motion. */
+/* App-wide motion. Everything here switches off under prefers-reduced-motion.
+   Everyday controls stay calm: ease-out entrances, short exits, no bounce. Only the mascots and the hero
+   plates get the cartoon rules (squash and stretch, anticipation, follow-through, arcs). */
+:root{--ease-out:cubic-bezier(.2,.8,.2,1);--ease-in:cubic-bezier(.4,0,1,1);--ease-in-out:cubic-bezier(.65,0,.35,1)}
 @keyframes aurora{0%{background-position:0% 0%,100% 0%,50% 100%,0 0}100%{background-position:100% 60%,0% 80%,20% 0%,0 0}}
-@keyframes viewIn{from{opacity:0;transform:translateY(14px)}}
+@keyframes viewIn{from{opacity:0;transform:translateY(10px)}}
+@keyframes rowIn{from{opacity:0;translate:0 6px}}
+@keyframes popOpen{from{opacity:0;scale:.95}}
 @keyframes fillIn{from{transform:scaleX(0)}}
 @keyframes reveal{from{opacity:0;transform:translateY(32px) scale(.97)}}
-@keyframes float{50%{transform:translateY(-7px)}}
-@keyframes bob{50%{transform:translateY(-4px)}}
+/* The plates drift on a small loop rather than straight up and down (move in arcs). */
+@keyframes float{0%,100%{translate:0 0}25%{translate:3px -4px}50%{translate:0 -7px}75%{translate:-3px -4px}}
+/* The mascots squash at the bottom of the bob and stretch at the top, from the feet. */
+@keyframes bob{0%,100%{transform:translateY(0) scale(1.03,.97)}50%{transform:translateY(-4px) scale(.98,1.02)}}
 @keyframes popIn{0%{transform:scale(.3) rotate(-12deg);opacity:0}60%{transform:scale(1.15) rotate(4deg);opacity:1}100%{transform:none}}
 @keyframes tick{0%{transform:scale(1.12);filter:brightness(1.4)}100%{transform:none}}
 
@@ -16,9 +23,21 @@
 .plate{animation:float 4.2s ease-in-out infinite}
 .plate:nth-child(2){animation-delay:-1.4s}.plate:nth-child(3){animation-delay:-2.8s}
 .plate .face{box-shadow:inset 0 0 0 4px color-mix(in srgb,var(--pt) 15%,transparent),inset 0 -6px 14px color-mix(in srgb,var(--pt) 30%,transparent),0 14px 34px color-mix(in srgb,var(--pc) 45%,transparent)}
-.critter{animation:bob 3.2s ease-in-out infinite}
+.critter{animation:bob 3.2s var(--ease-in-out) infinite;transform-origin:50% 100%}
 .critter.wave{animation:popIn .6s cubic-bezier(.3,1.4,.5,1) both}
-.count{display:inline-block;animation:tick .5s ease-out}
+.count{display:inline-block;animation:tick .5s var(--ease-out)}
+/* List rows arrive one after another, capped so long lists don't wait. */
+tbody tr,.astryx-list-item{animation:rowIn .28s var(--ease-out) backwards}
+:is(tbody tr,.astryx-list-item):nth-child(2){animation-delay:30ms}:is(tbody tr,.astryx-list-item):nth-child(3){animation-delay:60ms}
+:is(tbody tr,.astryx-list-item):nth-child(4){animation-delay:90ms}:is(tbody tr,.astryx-list-item):nth-child(5){animation-delay:120ms}
+:is(tbody tr,.astryx-list-item):nth-child(6){animation-delay:150ms}:is(tbody tr,.astryx-list-item):nth-child(7){animation-delay:180ms}
+:is(tbody tr,.astryx-list-item):nth-child(n+8){animation-delay:210ms}
+/* Dropdowns and popovers open in 200 ms from 95% size, never from zero. Uses scale, not transform, so positioning is untouched. */
+[role=listbox],[role=menu],[data-popover],[role=dialog]{animation:popOpen .2s var(--ease-out);transform-origin:top center}
+/* The rest timer arrives in 250 ms and leaves in 140 ms. */
+.timer-in{animation:popOpen .25s var(--ease-out)}
+.timer-out{animation:timerOut .14s var(--ease-in) forwards}
+@keyframes timerOut{to{opacity:0;scale:.97;translate:0 6px}}
 
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:0s!important}}
 
@@ -30,7 +49,9 @@
 }
 
 /* Fluid 3D interaction: springy lift on hover, a real press-down, and cards that lean toward the pointer. */
-.astryx-button,.astryx-segmented-control-item,.plate{transition:transform .45s cubic-bezier(.34,1.56,.64,1),box-shadow .3s ease,filter .2s ease}
+/* No bounce on everyday controls: a plain ease-out lift and press. */
+.astryx-button,.astryx-segmented-control-item{transition:transform .2s var(--ease-out),box-shadow .2s var(--ease-out),filter .2s var(--ease-out)}
+.plate{transition:transform .45s var(--ease-in-out)}
 @media(hover:hover){
   .astryx-button:not([data-variant=ghost]):hover{transform:translateY(-2px);filter:brightness(1.08)}
   .astryx-segmented-control-item:not([data-selected=true]):hover{transform:translateY(-1px)}
@@ -38,7 +59,7 @@
 .astryx-button:not([data-variant=ghost]):active{transform:scale(.95);filter:brightness(1.2);transition-duration:.1s}
 .astryx-button[data-variant=ghost]:active,.astryx-segmented-control-item:active{transform:scale(.95);transition-duration:.08s}
 .astryx-card{transform:perspective(1400px) rotateX(var(--tx,0deg)) rotateY(var(--ty,0deg)) translateY(var(--lift,0px));
-  transition:transform .7s cubic-bezier(.2,.9,.25,1)}
+  transition:transform .5s var(--ease-in-out)}
 @media(prefers-reduced-motion:reduce){.astryx-card{transform:none}}
 /* Toggle groups match the segmented controls: a frosted track with the chosen option as a glass bubble. */
 .astryx-toggle-button-group{box-shadow:inset 0 1px 3px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.08);border-radius:9999px;padding:var(--spacing-0-5,2px);background:rgba(0,0,0,.22)}
