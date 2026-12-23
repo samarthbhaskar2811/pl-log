@@ -19,7 +19,7 @@ import { EmptyState } from "@astryxdesign/core/EmptyState";
 import Critter from "./Critter";
 import CountUp from "./CountUp";
 import type { Food } from "./logic/foods";
-import { type Entry, type Meal, type Tgt, r1, num, defaults, targets, totals, burnByDate, body, maint, amount, perText, search, searchOnline, lookupBarcode, readBarcode } from "./logic/diet";
+import { type Entry, type Meal, type Tgt, r1, num, defaults, targets, totals, burnByDate, body, maint, amount, perText, search, searchOnline, lookupBarcode, readBarcode, seedPlan } from "./logic/diet";
 import { BASE, PER } from "./logic/foods";
 import { readBw, writeBw, trend, realBurn, addDays } from "./logic/body";
 import WeightChart from "./WeightChart";
@@ -34,7 +34,8 @@ import CheckIn from "./CheckIn";
 import { loadLog } from "./logic/store";
 import { allSessions } from "./logic/lifting";
 
-const VERSION = "Version 20 · saved meals, consistency, weekly check-in";
+const VERSION = "Version 21 · diet plan";
+seedPlan();
 
 export default function Diet() {
   const [log, setLog] = useState(() => readLS<Record<string, Entry[]>>("pl8-diet", {}));

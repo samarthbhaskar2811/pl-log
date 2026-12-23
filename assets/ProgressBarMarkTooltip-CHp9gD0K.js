@@ -1,0 +1,1 @@
+import{T as e,nt as t}from"./index-DGEr_q3V.js";var n=t();function r({content:t,children:r}){return(0,n.jsx)(e,{content:t,placement:`above`,focusTrigger:`always`,children:r})}export{r as default};

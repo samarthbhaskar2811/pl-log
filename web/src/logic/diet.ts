@@ -1,6 +1,6 @@
 // Diet maths and search, ported unchanged from diet.js.
 import { BASE, PER, type Food } from "./foods";
-import { readLS } from "./store";
+import { readLS, writeLS } from "./store";
 
 export type Entry = { id: string; n: string; g: number; ml?: boolean; u?: string; k: number; p: number; c: number; f: number };
 // A saved meal ("pl8-meals"): a named group of foods added together, scaled by a portion.
@@ -68,4 +68,20 @@ export async function readBarcode(file: File): Promise<string | null> {
   const { BrowserMultiFormatReader } = await import("@zxing/library");
   const url = URL.createObjectURL(file);
   try { return (await new BrowserMultiFormatReader().decodeFromImageUrl(url)).getText() } catch { return null } finally { URL.revokeObjectURL(url) }
+}
+
+// The user's cutting plan, seeded once as saved meals (one serving each) with matching targets.
+const PLAN: [string, string, number, number, number, number][] = [
+  ["Breakfast", "4 whole eggs, 1 tsp olive oil", 325, 25, 2, 24],
+  ["Lunch", "200 g chicken breast, 70 g durum pasta, 200 g carrots, 1 tsp oil", 605, 56, 69, 12],
+  ["Pre-workout", "100 g guava, 1 scoop whey", 190, 26, 17, 3],
+  ["Dinner", "200 g chicken breast, 70 g durum pasta, 200 g broccoli, 1 tsp oil", 595, 60, 63, 12],
+  ["Evening", "1 scoop whey in water", 120, 24, 3, 2],
+  ["Isabgol", "2 tbsp isabgol in 2 glasses of water", 30, 0, 8, 0],
+];
+export function seedPlan() {
+  if (readLS("pl8-plan", 0)) return;
+  const meals = PLAN.map(([m, n, k, p, c, f]): Meal => ({ n: "Plan: " + m, items: [{ n, g: 1, u: "serving", k, p, c, f }] }));
+  const mine = readLS<Meal[]>("pl8-meals", []).filter(x => !meals.some(m => m.n === x.n));
+  if (writeLS("pl8-meals", [...mine, ...meals].slice(0, 50)) && writeLS("pl8-diet-tgt", { kcal: 1865, pro: 191, carb: 162 })) writeLS("pl8-plan", 1);
 }
